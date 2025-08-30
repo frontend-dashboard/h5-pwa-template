@@ -1,135 +1,70 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>可添加到桌面的H5应用</title>
-    
-    <!-- iOS 特定配置 -->
+    <title>PWA缓存更新示例</title>
+
+    <!-- PWA配置 -->
+    <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="我的应用">
-    <link rel="apple-touch-icon" href="./icon-192x192.png">
-    
-    <!-- Android 特定配置 -->
-    <meta name="mobile-web-app-capable" content="yes">
-    <link rel="icon" sizes="192x192" href="./icon-192x192.png">
-    
-    <!-- Web App Manifest -->
-    <link rel="manifest" href="./manifest.json">
-    
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-            text-align: center;
-        }
-        
-        .install-button {
-            background-color: #4285f4;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            font-size: 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-top: 20px;
-            transition: background-color 0.3s;
-        }
-        
-        .install-button:hover {
-            background-color: #3367d6;
-        }
-        
-        .install-button:disabled {
-            background-color: #cccccc;
-            cursor: not-allowed;
-        }
-        
-        .instructions {
-            margin-top: 30px;
-            padding: 15px;
-            background-color: #f5f5f5;
-            border-radius: 6px;
-            max-width: 300px;
-        }
-    </style>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="theme-color" content="#4285f4">
+    <link rel="apple-touch-icon" href="/icons/icon-192x192.png">
+
+    <!-- 样式表 -->
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/install.css">
 </head>
+
 <body>
-    <h1>我的H5应用</h1>
-    <p>点击下方按钮将应用添加到桌面</p>
-    
-    <!-- 添加到桌面按钮 -->
-    <button id="installButton" class="install-button" disabled>
-        添加到桌面
-    </button>
-    
-    <div class="instructions" id="instructions">
-        <p>如果没有看到按钮，请手动添加：</p>
-        <p id="manualInstructions">
-            iOS: 点击分享按钮 → 添加到主屏幕<br>
-            Android: 点击菜单 → 添加到主屏幕
-        </p>
-    </div>
+    <header>
+        <h1>PWA应用示例</h1>
+        <div class="status-bar" id="statusBar">
+            正常运行中
+        </div>
+    </header>
 
-    <script>
-        // 存储安装事件
-        let deferredPrompt;
-        const installButton = document.getElementById('installButton');
-        const instructions = document.getElementById('instructions');
-        
-        // 监听安装提示事件
-        window.addEventListener('beforeinstallprompt', (e) => {
-            // 阻止浏览器默认的安装提示
-            e.preventDefault();
-            // 存储事件以备后用
-            deferredPrompt = e;
-            // 显示安装按钮
-            installButton.disabled = false;
-            // 隐藏手动安装说明
-            instructions.style.display = 'none';
-        });
-        
-        // 点击安装按钮时触发安装
-        installButton.addEventListener('click', async () => {
-            if (deferredPrompt) {
-                // 显示安装提示
-                deferredPrompt.prompt();
-                // 等待用户选择
-                const { outcome } = await deferredPrompt.userChoice;
-                console.log(`用户选择: ${outcome}`);
-                // 重置安装事件
-                deferredPrompt = null;
-                // 禁用按钮
-                installButton.disabled = true;
-                installButton.textContent = "已添加到桌面";
-                // 显示感谢信息
-                setTimeout(() => {
-                    instructions.style.display = 'block';
-                    instructions.innerHTML = '<p>感谢您的安装！</p>';
-                }, 1000);
-            }
-        });
-        
-        // 监听应用是否已安装
-        window.addEventListener('appinstalled', () => {
-            console.log('应用已安装到桌面');
-            installButton.disabled = true;
-            installButton.textContent = "已安装";
-        });
+    <main>
+        <p>这是一个展示PWA缓存更新机制的示例应用。</p>
+        <p>当前缓存版本: <span id="cacheVersion">未知</span></p>
 
-        // 检测是否是从桌面启动
-        if (window.matchMedia('(display-mode: standalone)').matches) {
-            console.log('应用从桌面启动');
-            installButton.style.display = 'none';
-            instructions.innerHTML = '<p>应用已从桌面启动</p>';
-        }
-    </script>
+        <!-- 更新提示区域 -->
+        <div class="update-prompt" id="updatePrompt" style="display: none;">
+            <p>检测到应用有新的更新！</p>
+            <button id="updateButton">立即更新</button>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content" id="appContent">
+            <!-- 动态内容将在这里加载 -->
+        </div>
+
+        
+        <h1>我的H5应用</h1>
+        <p>点击下方按钮将应用添加到桌面</p>
+        
+        <!-- 添加到桌面按钮 -->
+        <button id="installButton" class="install-button" disabled>
+            添加到桌面
+        </button>
+        
+        <div class="instructions" id="instructions">
+            <p>如果没有看到按钮，请手动添加：</p>
+            <p id="manualInstructions">
+                iOS: 点击分享按钮 → 添加到主屏幕<br>
+                Android: 点击菜单 → 添加到主屏幕
+            </p>
+        </div>
+    </main>
+
+    <footer>
+        <p>PWA示例应用</p>
+    </footer>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/install.js"></script>
 </body>
+
 </html>
