@@ -15,7 +15,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "clean": "rm -rf dist",
     "copy-files": "mkdir -p dist && copyfiles -u 1 public/* dist",
-    "copy-src": "mkdir -p dist/src && copyfiles -u 2 public/src/**/* dist/src",
+    "copy-src": "mkdir -p dist/src && copyfiles -u 1 src/**/* dist/src",
     "copy-sw": "cp public/sw.js dist/sw.js",
     "minify-html": "for file in dist/*.html; do html-minifier-terser --collapse-whitespace --remove-comments --minify-js true --minify-css true \"$file\" -o \"$file\"; done",
     "minify-css": "cleancss -o dist/src/css/style.min.css dist/src/css/style.css && cleancss -o dist/src/css/install.min.css dist/src/css/install.css",

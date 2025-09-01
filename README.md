@@ -20,18 +20,19 @@
 
 ```
 ├── public/           # 公共资源（直接访问的文件）
-│   ├── index.html    # 主页面
-│   ├── offline.html  # 离线备用页面
-│   ├── manifest.json # PWA配置文件
-│   ├── mock-data.json # 模拟数据
-│   └── sw.js         # Service Worker (自动生成)
-├── src/              # 源代码
-│   ├── css/          # 样式文件
-│   ├── js/           # JavaScript代码
-│   └── icons/        # 应用图标
+ │   ├── index.html    # 主页面
+ │   ├── offline.html  # 离线备用页面
+ │   ├── manifest.json # PWA配置文件
+ │   ├── mock-data.json # 模拟数据
+ │   └── sw.js         # Service Worker (自动生成)
+ ├── src/              # 源代码
+ │   ├── css/          # 样式文件
+ │   ├── js/           # JavaScript代码
+ │   └── icons/        # 应用图标
 
-├── package.json      # 项目配置和依赖
-└── README.md         # 项目说明文档
+
+ ├── package.json      # 项目配置和依赖
+ └── README.md         # 项目说明文档
 ```
 
 ## 安装和使用
