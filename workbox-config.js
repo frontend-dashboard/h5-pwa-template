@@ -12,7 +12,7 @@ module.exports = {
     'manifest.json',
     'mock-data.json'
   ],
-  swDest: './sw.js',
+  swDest: './public/sw.js',
   clientsClaim: true,
   skipWaiting: true,
   runtimeCaching: [

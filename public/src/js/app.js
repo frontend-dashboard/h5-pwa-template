@@ -1,61 +1,58 @@
-// Workbox Window库已在HTML中通过script标签引入
-
 // 当前缓存版本显示
 const currentVersion = 'v2.1';
 document.getElementById('cacheVersion').textContent = currentVersion;
 
-// 初始化Workbox
+// 检查浏览器是否支持Service Worker
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', async () => {
-    try {
-      // 注册Service Worker
-      const wb = new Workbox('/sw.js');
-      
-      // 监听安装事件
-      wb.addEventListener('installed', (event) => {
-        console.log('Service Worker已安装', event);
+  // 注册Service Worker
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(registration => {
+        console.log('Service Worker 注册成功:', registration);
         
-        // 如果是首次安装
-        if (!event.isUpdate) {
-          console.log('首次安装Service Worker');
-          document.getElementById('statusBar').textContent = '应用已缓存，可离线使用';
-        }
+        // 检查网络状态
+        checkNetworkStatus();
+        
+        // 监听更新事件
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed') {
+              if (navigator.serviceWorker.controller) {
+                // 更新可用
+                console.log('发现新的应用版本，等待更新');
+                document.getElementById('updatePrompt').style.display = 'block';
+              } else {
+                // 首次安装
+                console.log('首次安装Service Worker');
+                document.getElementById('statusBar').textContent = '应用已缓存，可离线使用';
+              }
+            }
+          });
+        });
+      })
+      .catch(error => {
+        console.error('Service Worker注册失败:', error);
+        document.getElementById('statusBar').textContent = '缓存功能不可用';
       });
-      
-      // 监听更新可用事件
-      wb.addEventListener('waiting', () => {
-        console.log('发现新的应用版本，等待更新');
-        // 显示更新提示
-        document.getElementById('updatePrompt').style.display = 'block';
-      });
-      
-      // 监听控制器变化(新SW激活)
-      wb.addEventListener('controlling', () => {
-        console.log('Service Worker已更新，刷新页面');
-        window.location.reload();
-      });
-      
-      // 绑定更新按钮点击事件
-      document.getElementById('updateButton').addEventListener('click', () => {
-        console.log('触发应用更新');
-        // 通知Service Worker跳过等待状态
-        wb.messageSkipWaiting();
-        // 显示更新中提示
-        document.getElementById('updatePrompt').innerHTML = '<p>更新中...</p>';
-      });
-      
-      // 注册Service Worker
-      await wb.register();
-      console.log('Service Worker注册成功');
-      
-      // 检查网络状态
-      checkNetworkStatus();
-      
-    } catch (error) {
-      console.error('Service Worker注册失败:', error);
-      document.getElementById('statusBar').textContent = '缓存功能不可用';
+  });
+
+  // 监听控制变更事件
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    console.log('Service Worker已更新，刷新页面');
+    window.location.reload();
+  });
+
+  // 更新按钮点击事件
+  document.getElementById('updateButton').addEventListener('click', () => {
+    if (navigator.serviceWorker.controller) {
+      console.log('触发应用更新');
+      navigator.serviceWorker.controller.postMessage({ type: 'SKIP_WAITING' });
+      document.getElementById('updatePrompt').innerHTML = '<p>更新中...</p>';
     }
   });
+
 } else {
   console.warn('浏览器不支持Service Worker');
   document.getElementById('statusBar').textContent = '浏览器不支持缓存功能';
