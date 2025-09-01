@@ -1,6 +1,6 @@
 # PWA 示例项目
 
-这是一个使用自定义 Service Worker 构建的渐进式 Web 应用（PWA）示例项目，采用了清晰的目录结构和现代化的开发实践。
+这是一个使用 Google Workbox 构建的渐进式 Web 应用（PWA）示例项目，采用了清晰的目录结构和现代化的开发实践。
 
 ## 功能特性
 
@@ -16,23 +16,26 @@
 
 - npm - 包管理和构建工具
 
+- Workbox - Google 提供的 PWA 开发库
+
 ## 项目结构
 
 ```
-├── public/           # 公共资源（直接访问的文件）
- │   ├── index.html    # 主页面
- │   ├── offline.html  # 离线备用页面
- │   ├── manifest.json # PWA配置文件
- │   ├── mock-data.json # 模拟数据
- │   └── sw.js         # Service Worker (自动生成)
- ├── src/              # 源代码
- │   ├── css/          # 样式文件
- │   ├── js/           # JavaScript代码
- │   └── icons/        # 应用图标
+├── public/               # 公共资源（直接访问的文件）
+ │   ├── index.html        # 主页面
+ │   ├── offline.html      # 离线备用页面
+ │   ├── manifest.json     # PWA配置文件
+ │   ├── mock-data.json    # 模拟数据
+ │   └── sw-template.js    # Service Worker模板（由Workbox使用）
+ ├── src/                  # 源代码
+ │   ├── css/              # 样式文件
+ │   ├── js/               # JavaScript代码
+ │   └── icons/            # 应用图标
 
-
- ├── package.json      # 项目配置和依赖
- └── README.md         # 项目说明文档
+ ├── workbox-config.js     # Workbox配置文件
+ ├── build-optimize.js     # 构建优化脚本
+ ├── package.json          # 项目配置和依赖
+ └── README.md             # 项目说明文档
 ```
 
 ## 安装和使用
@@ -42,7 +45,7 @@
    npm install
    ```
 
-2. 构建Service Worker
+2. 构建应用（包含Service Worker生成）
    ```bash
    npm run build
    ```

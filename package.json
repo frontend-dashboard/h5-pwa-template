@@ -9,19 +9,19 @@
     "clean-css-cli": "^5.6.3",
     "copyfiles": "^2.4.1",
     "html-minifier-terser": "^7.2.0",
-    "terser": "^5.43.1"
+    "terser": "^5.43.1",
+    "workbox-cli": "^7.0.0"
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "clean": "rm -rf dist",
-    "copy-files": "mkdir -p dist && copyfiles -u 1 public/* dist",
-    "copy-src": "mkdir -p dist/src && copyfiles -u 1 src/**/* dist/src",
-    "copy-sw": "cp public/sw.js dist/sw.js",
+    "copy-files": "mkdir -p dist && copyfiles -u 1 public/* dist && copyfiles -u 1 src/**/* dist/src",
     "minify-html": "for file in dist/*.html; do html-minifier-terser --collapse-whitespace --remove-comments --minify-js true --minify-css true \"$file\" -o \"$file\"; done",
     "minify-css": "cleancss -o dist/src/css/style.min.css dist/src/css/style.css && cleancss -o dist/src/css/install.min.css dist/src/css/install.css",
-    "minify-js": "terser dist/src/js/app.js -o dist/src/js/app.min.js && terser dist/src/js/install.js -o dist/src/js/install.min.js && terser dist/sw.js -o dist/sw.min.js",
+    "minify-js": "terser dist/src/js/app.js -o dist/src/js/app.min.js && terser dist/src/js/install.js -o dist/src/js/install.min.js",
     "optimize-index": "node build-optimize.js",
-    "build": "npm run clean && npm run copy-files && npm run copy-src && npm run copy-sw && npm run minify-html && npm run minify-css && npm run minify-js && npm run optimize-index",
+    "build-sw": "workbox generateSW workbox-config.js",
+    "build": "npm run clean && npm run copy-files && npm run build-sw && npm run minify-html && npm run minify-css && npm run minify-js && npm run optimize-index",
     "start": "npx serve public -l 3000",
     "serve-dist": "npx serve dist -l 3000",
     "dev": "(npx serve public -l 3000 &) && sleep 2 && open http://localhost:3000"

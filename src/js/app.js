@@ -1,7 +1,3 @@
-// 当前缓存版本显示
-const currentVersion = 'v2.1';
-document.getElementById('cacheVersion').textContent = currentVersion;
-
 // 检查浏览器是否支持Service Worker
 if ('serviceWorker' in navigator) {
   // 注册Service Worker
