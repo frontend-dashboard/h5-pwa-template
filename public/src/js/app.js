@@ -6,7 +6,7 @@ document.getElementById('cacheVersion').textContent = currentVersion;
 if ('serviceWorker' in navigator) {
   // 注册Service Worker
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.min.js')
+    navigator.serviceWorker.register('/sw.js')
       .then(registration => {
         console.log('Service Worker 注册成功:', registration);
         
