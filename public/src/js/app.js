@@ -1,5 +1,4 @@
-// 使用Workbox Window库
-import { Workbox } from 'https://storage.googleapis.com/workbox-cdn/releases/7.3.0/workbox-window.prod.mjs';
+// Workbox Window库已在HTML中通过script标签引入
 
 // 当前缓存版本显示
 const currentVersion = 'v2.1';

@@ -1,17 +1,18 @@
 module.exports = {
-  globDirectory: './',
+  globDirectory: './public/',
   globPatterns: [
     'index.html',
     'offline.html',
-    'css/style.css',
-    'css/install.css',
-    'js/app.js',
-    'js/install.js',
-    'icons/icon-192x192.png',
-    'icons/icon-512x512.png',
-    'manifest.json'
+    'src/css/style.css',
+    'src/css/install.css',
+    'src/js/app.js',
+    'src/js/install.js',
+    'src/icons/icon-192x192.png',
+    'src/icons/icon-512x512.png',
+    'manifest.json',
+    'mock-data.json'
   ],
-  swDest: './sw.js',
+  swDest: './public/sw.js',
   clientsClaim: true,
   skipWaiting: true,
   runtimeCaching: [
