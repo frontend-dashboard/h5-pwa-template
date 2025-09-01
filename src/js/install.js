@@ -5,30 +5,21 @@ const instructions = document.getElementById("instructions");
 
 // 监听安装提示事件
 window.addEventListener("beforeinstallprompt", (e) => {
-  // 阻止浏览器默认的安装提示
   e.preventDefault();
-  // 存储事件以备后用
   deferredPrompt = e;
-  // 显示安装按钮
   installButton.disabled = false;
-  // 隐藏手动安装说明
   instructions.style.display = "none";
 });
 
 // 点击安装按钮时触发安装
 installButton.addEventListener("click", async () => {
   if (deferredPrompt) {
-    // 显示安装提示
     deferredPrompt.prompt();
-    // 等待用户选择
     const { outcome } = await deferredPrompt.userChoice;
     console.log(`用户选择: ${outcome}`);
-    // 重置安装事件
     deferredPrompt = null;
-    // 禁用按钮
     installButton.disabled = true;
     installButton.textContent = "已添加到桌面";
-    // 显示感谢信息
     setTimeout(() => {
       instructions.style.display = "block";
       instructions.innerHTML = "<p>感谢您的安装！</p>";

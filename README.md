@@ -25,8 +25,7 @@
  │   ├── index.html        # 主页面
  │   ├── offline.html      # 离线备用页面
  │   ├── manifest.json     # PWA配置文件
- │   ├── mock-data.json    # 模拟数据
- │   └── sw-template.js    # Service Worker模板（由Workbox使用）
+ │   └── mock-data.json    # 模拟数据
  ├── src/                  # 源代码
  │   ├── css/              # 样式文件
  │   ├── js/               # JavaScript代码
@@ -59,12 +58,14 @@
 
 ## Service Worker说明
 
-在 `public/sw.js` 文件中，我们实现了以下缓存策略：
+Service Worker由Workbox自动生成，实现了以下缓存策略：
 
 1. **预缓存** - 自动缓存应用的核心资源，确保离线可用
 2. **运行时缓存** - 动态缓存请求的资源
 3. **网络优先策略** - 优先获取最新内容，离线时使用缓存
 4. **离线页面** - 提供离线备用页面
+
+缓存策略在`workbox-config.js`中配置。
 
 ## 开发流程
 
@@ -77,7 +78,7 @@
 - 每次修改代码后，需要重新运行 `npm run build` 来更新Service Worker
 - 应用会在检测到新版本时提示用户更新
 - 在生产环境中，建议使用HTTPS协议以确保所有PWA功能可用
-- 静态资源（如图片）应放置在src/assets目录下
+- 静态资源（如图片）应放置在src/icons目录下或根据项目需求创建适当的目录
 
 ## 浏览器兼容性
 

@@ -1,26 +1,19 @@
-// 检查浏览器是否支持Service Worker
 if ('serviceWorker' in navigator) {
-  // 注册Service Worker
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
       .then(registration => {
         console.log('Service Worker 注册成功:', registration);
-        
-        // 检查网络状态
         checkNetworkStatus();
         
-        // 监听更新事件
         registration.addEventListener('updatefound', () => {
           const newWorker = registration.installing;
           
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed') {
               if (navigator.serviceWorker.controller) {
-                // 更新可用
                 console.log('发现新的应用版本，等待更新');
                 document.getElementById('updatePrompt').style.display = 'block';
               } else {
-                // 首次安装
                 console.log('首次安装Service Worker');
                 document.getElementById('statusBar').textContent = '应用已缓存，可离线使用';
               }
@@ -34,13 +27,11 @@ if ('serviceWorker' in navigator) {
       });
   });
 
-  // 监听控制变更事件
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     console.log('Service Worker已更新，刷新页面');
     window.location.reload();
   });
 
-  // 更新按钮点击事件
   document.getElementById('updateButton').addEventListener('click', () => {
     if (navigator.serviceWorker.controller) {
       console.log('触发应用更新');
@@ -78,34 +69,24 @@ function updateNetworkStatus() {
 // 加载示例数据
 function loadData() {
   fetch('/mock-data.json')
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error('网络响应错误');
-      }
+    .then(response => {
+      if (!response.ok) throw new Error('网络响应错误');
       return response.json();
     })
-    .then((data) => {
-      const contentDiv = document.getElementById('appContent');
-      contentDiv.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+    .then(data => {
+      document.getElementById('appContent').innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
     })
-    .catch((error) => {
+    .catch(error => {
       console.error('加载数据失败:', error);
       // 使用备用数据
       const mockData = {
         "app": "PWA + Workbox 示例应用",
         "version": "v2.1",
         "status": "使用备用数据",
-        "features": [
-          "离线缓存",
-          "自动更新",
-          "后台同步",
-          "安装到桌面",
-          "网络状态检测"
-        ],
+        "features": ["离线缓存", "自动更新", "后台同步", "安装到桌面", "网络状态检测"],
         "lastUpdated": new Date().toISOString()
       };
-      document.getElementById('appContent').innerHTML =
-        `<pre>${JSON.stringify(mockData, null, 2)}</pre>`;
+      document.getElementById('appContent').innerHTML = `<pre>${JSON.stringify(mockData, null, 2)}</pre>`;
     });
 }
 
