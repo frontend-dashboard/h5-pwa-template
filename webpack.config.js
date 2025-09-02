@@ -304,7 +304,7 @@ const webpackConfig = {
   },
   // 缓存配置 - 提高构建性能
   cache: {
-    type: isDevelopment ? 'memory' : 'filesystem',
+    type: 'filesystem',
     buildDependencies: {
       config: [__filename],
     },
@@ -314,7 +314,6 @@ const webpackConfig = {
     compression: 'gzip',
     version: buildDate, // 使用日期作为缓存版本号
     cacheDirectory: path.resolve(__dirname, '.webpack-cache'),
-    allowCollectingMemory: isDevelopment,
   },
   
   // Source Maps配置 - 提高调试体验
