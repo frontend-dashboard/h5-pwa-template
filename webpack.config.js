@@ -136,7 +136,8 @@ const webpackConfig = {
     }),
 
     // Workbox插件用于PWA功能 - 使用InjectManifest模式
-    new WorkboxPlugin.InjectManifest({
+    // 只在生产环境下使用InjectManifest，避免开发环境的多个实例错误
+    isProduction && new WorkboxPlugin.InjectManifest({
       swSrc: './public/sw.js',
       swDest: 'sw.js',
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB

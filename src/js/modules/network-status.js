@@ -50,13 +50,22 @@ export function checkNetworkStatus() {
  * 定期检查网络连接状态
  * @param {number} interval - 检查间隔（毫秒）
  * @param {function(boolean)} callback - 状态变化回调函数
+ * @param {Object} options - 配置选项
  * @returns {number} 定时器ID，用于清除
  */
-export function setupPeriodicNetworkCheck(interval = 5000, callback) {
+export function setupPeriodicNetworkCheck(interval = 30000, callback, options = {}) {
+  const { enableStabilityCheck = false } = options;
   let lastStatus = null;
 
   function performCheck() {
-    checkNetworkStatus().then(isConnected => {
+    let checkPromise = Promise.resolve(navigator.onLine);
+    
+    // 仅在启用稳定性检查时执行网络稳定性请求
+    if (enableStabilityCheck) {
+      checkPromise = networkStatusMonitor.checkNetworkStability().then(isStable => isStable && navigator.onLine);
+    }
+    
+    checkPromise.then(isConnected => {
       // 只有状态变化时才调用回调
       if (lastStatus !== isConnected && callback) {
         callback(isConnected);
@@ -69,7 +78,10 @@ export function setupPeriodicNetworkCheck(interval = 5000, callback) {
   performCheck();
 
   // 设置定期检查
-  return setInterval(performCheck, interval);
+  const timerId = setInterval(performCheck, interval);
+  
+  console.log(`已设置定期网络检查，间隔 ${interval}ms${enableStabilityCheck ? ' (包含稳定性检查)' : ''}`);
+  return timerId;
 }
 
 // 保持向后兼容性

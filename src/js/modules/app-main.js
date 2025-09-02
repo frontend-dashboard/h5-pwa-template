@@ -2,7 +2,7 @@
 import {
   registerServiceWorker, clearAllCaches, unregisterAllServiceWorkers, updateStatus,
 } from './service-worker';
-import { initNetworkStatus, setupPeriodicServerCheck, networkStatusMonitor } from './network-status';
+import { initNetworkStatus, setupPeriodicServerCheck, setupPeriodicNetworkCheck, networkStatusMonitor } from './network-status';
 import { loadData, displayData } from './data-manager';
 import networkService from './network-service';
 import errorHandler, { ErrorType, ErrorSeverity } from './error-handler.js';
@@ -12,6 +12,15 @@ import errorHandler, { ErrorType, ErrorSeverity } from './error-handler.js';
  */
 const appConfig = {
   isDevelopment: location.hostname === 'localhost' || location.hostname === '127.0.0.1',
+  // 网络请求和检查配置
+  networkConfig: {
+    // 定期网络状态检查间隔（毫秒），设为0表示禁用
+    checkInterval: 0, // 完全禁用定期检查
+    // 是否在网络恢复时自动刷新数据
+    refreshOnReconnect: false, // 禁用网络恢复时的自动数据刷新
+    // 是否启用网络稳定性检查
+    enableStabilityCheck: false
+  }
 };
 
 /**
@@ -70,12 +79,17 @@ function initDevelopmentMode() {
     unregisterAllServiceWorkers(),
     clearAllCaches(),
   ]).then(() => {
-    // 设置开发环境的服务器状态检查
-    setupPeriodicServerCheck(5000, isAvailable => {
+    // 仅在配置了检查间隔时设置定期检查
+  if (appConfig.networkConfig.checkInterval > 0) {
+    setupPeriodicNetworkCheck(appConfig.networkConfig.checkInterval, isAvailable => {
       if (!isAvailable) {
         updateStatus('开发服务器已关闭，请重启');
       }
+    }, {
+      enableStabilityCheck: appConfig.networkConfig.enableStabilityCheck
     });
+    console.log(`开发环境：已设置定期网络检查，间隔 ${appConfig.networkConfig.checkInterval}ms${appConfig.networkConfig.enableStabilityCheck ? ' (包含稳定性检查)' : ''}`);
+  }
   });
 }
 
@@ -198,17 +212,19 @@ function handleNetworkOnline() {
         updateStatus('网络已连接，没有待处理的请求');
       }
       
-      // 重新加载数据以获取最新内容
-      loadData('/mock-data.json', 
-        data => {
-          // 只在有新数据时更新显示，避免不必要的UI更新
-          if (JSON.stringify(data) !== JSON.stringify(window.currentData)) {
-            window.currentData = data;
-            displayData(data);
-          }
-        },
-        () => {/* 忽略错误，保留现有数据 */}
-      );
+      // 只在配置允许时才重新加载数据
+      if (appConfig.networkConfig.refreshOnReconnect) {
+        loadData('/mock-data.json', 
+          data => {
+            // 只在有新数据时更新显示，避免不必要的UI更新
+            if (JSON.stringify(data) !== JSON.stringify(window.currentData)) {
+              window.currentData = data;
+              displayData(data);
+            }
+          },
+          () => {/* 忽略错误，保留现有数据 */}
+        );
+      }
     })
     .catch(error => {
       console.error('检查请求队列状态失败:', error);
