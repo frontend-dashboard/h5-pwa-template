@@ -56,3 +56,6 @@ coverage/
 
 # 调试信息
 .vscode/launch.json
+
+# 项目配置文件
+.trae/
