@@ -11,20 +11,37 @@ const WorkboxPlugin = require('workbox-webpack-plugin');
 
 // 检查是否为生产环境
 const isProduction = process.env.NODE_ENV === 'production';
+const isDevelopment = !isProduction;
+
+// 直接在webpack配置中定义所需的配置
+const version = process.env.APP_VERSION || 'v2.2';
+const apiUrl = process.env.API_URL || '/';
+
+// 构建日期和时间戳
+const buildDate = new Date().toISOString().split('T')[0];
+const buildTimestamp = Date.now();
 
 // 创建webpack配置对象
 const webpackConfig = {
-  // 入口文件
+  // 入口文件 - 采用动态导入策略
   entry: {
-    app: './src/js/app.js',
+    app: {
+      import: './src/js/app.js',
+      dependOn: 'vendor',
+    },
     install: './src/js/install.js',
+    vendor: ['core-js/stable', 'regenerator-runtime/runtime'],
   },
-  // 输出配置
+  // 输出配置 - 增强长效缓存策略
   output: {
     path: path.resolve(__dirname, 'dist'),
-    filename: isProduction ? 'js/[name].[contenthash].js' : 'js/[name].js',
-    assetModuleFilename: 'assets/[hash][ext][query]',
-    clean: true,
+    filename: isProduction ? 'js/[name].[contenthash:8].js' : 'js/[name].js',
+    chunkFilename: isProduction ? 'js/chunks/[name].[contenthash:8].js' : 'js/chunks/[name].js',
+    assetModuleFilename: 'assets/[hash:8][ext][query]',
+    clean: {
+      keep: /\/static\//, // 保留静态目录不清理
+    },
+    publicPath: '/',
   },
   // 模式
   mode: isProduction ? 'production' : 'development',
@@ -99,7 +116,7 @@ const webpackConfig = {
     new HtmlWebpackPlugin({
       template: './public/index.html',
       filename: 'index.html',
-      chunks: ['app', 'install'],
+      chunks: ['runtime', 'vendor', 'common', 'app', 'install'],
       minify: isProduction ? {
         collapseWhitespace: true,
         removeComments: true,
@@ -144,10 +161,10 @@ const webpackConfig = {
       dontCacheBustURLsMatching: /\.[0-9a-f]{8}\./, // 防止缓存破坏带有内容哈希的文件
       // 配置预缓存文件
       include: [
-        /\.html$/, 
-        /\.css$/, 
-        /\.js$/, 
-        /manifest\.json$/, 
+        /\.html$/,
+        /\.css$/,
+        /\.js$/,
+        /manifest\.json$/,
         /icons\//,
         /mock-data\.json$/
       ],
@@ -157,10 +174,26 @@ const webpackConfig = {
         /sw\.js$/, // 避免缓存service worker自身
       ]
     }),
+
+    // 环境变量注入
+    new webpack.DefinePlugin({
+      'process.env.APP_VERSION': JSON.stringify(version),
+      'process.env.API_URL': JSON.stringify(apiUrl),
+    }),
+
+    // 开发环境HMR增强
+    isDevelopment && new webpack.HotModuleReplacementPlugin(),
   ].filter(Boolean),
 
-  // 优化配置
+  // 优化配置 - 增强代码分割和性能
   optimization: {
+    // 启用模块联邦支持未来的微前端架构
+    moduleIds: isProduction ? 'deterministic' : 'named',
+    chunkIds: isProduction ? 'deterministic' : 'named',
+    runtimeChunk: {
+      name: 'runtime',
+    },
+    minimize: isProduction,
     minimizer: [
       new TerserPlugin({
         // 启用多线程压缩以提高构建速度
@@ -174,10 +207,26 @@ const webpackConfig = {
             drop_console: isProduction, // 生产环境下删除console语句
             drop_debugger: isProduction, // 生产环境下删除debugger语句
             dead_code: true, // 移除死代码
+            unused: true, // 移除未使用的变量和函数
+            join_vars: true, // 合并连续的变量声明
           },
+          mangle: true,
+          keep_classnames: false,
+          keep_fnames: false,
+        },
+        extractComments: false,
+      }),
+      new CssMinimizerPlugin({
+        parallel: true,
+        minimizerOptions: {
+          preset: [
+            'default',
+            {
+              discardComments: { removeAll: true },
+            },
+          ],
         },
       }),
-      new CssMinimizerPlugin(),
     ],
     splitChunks: {
       chunks: 'all',
@@ -193,50 +242,61 @@ const webpackConfig = {
           name(module) {
             // 获取第三方库名称并自定义命名
             const packageName = module.context.match(/[\\/]node_modules[\\/](.*?)([\\/]|$)/)[1];
-            return `vendor.${packageName.replace('@', '')}`;
+            return `vendors/${packageName.replace('@', '').replace('/', '.')}`;
           },
           priority: -10,
           reuseExistingChunk: true,
+          enforceSizeThreshold: 50000,
         },
         common: {
           minChunks: 2,
           priority: -20,
           reuseExistingChunk: true,
+          name: 'common',
         },
         styles: {
           name: 'styles',
           test: /\.css$/,
           chunks: 'all',
           enforce: true,
+          priority: -5,
         }
       },
     },
-    // 启用运行时代码分割
-    runtimeChunk: {
-      name: 'runtime',
-    },
+
   },
 
   // 开发服务器配置
   devServer: {
     static: {
       directory: path.join(__dirname, 'public'),
+      serveIndex: true,
+      watch: true,
     },
     compress: true,
-    port: 0, // 自动选择可用端口
+    port: 8080,
     hot: true,
-    open: false,
+    open: true,
+    liveReload: true,
     client: {
       overlay: {
         errors: true,
         warnings: false,
       },
+      progress: true,
+      logging: 'info',
     },
     headers: {
       'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
       Pragma: 'no-cache',
       Expires: '0',
+      'Access-Control-Allow-Origin': '*',
     },
+    historyApiFallback: true,
+    devMiddleware: {
+      stats: 'minimal',
+    },
+    allowedHosts: 'all',
   },
   // 性能提示
   performance: {
@@ -244,7 +304,7 @@ const webpackConfig = {
   },
   // 缓存配置 - 提高构建性能
   cache: {
-    type: 'filesystem',
+    type: isDevelopment ? 'memory' : 'filesystem',
     buildDependencies: {
       config: [__filename],
     },
@@ -252,23 +312,34 @@ const webpackConfig = {
     profile: true,
     store: 'pack',
     compression: 'gzip',
-    version: '1',
+    version: buildDate, // 使用日期作为缓存版本号
+    cacheDirectory: path.resolve(__dirname, '.webpack-cache'),
+    allowCollectingMemory: isDevelopment,
   },
   
   // Source Maps配置 - 提高调试体验
   devtool: isProduction ? 'source-map' : 'eval-cheap-module-source-map',
-};
 
-// 导出环境配置到全局变量
-if (isProduction) {
-  // 在生产环境中，通过DefinePlugin将配置注入到前端代码中
-  webpackConfig.plugins.push(
-    new webpack.DefinePlugin({
-      'process.env.APP_VERSION': JSON.stringify('v2.2'),
-      'process.env.API_URL': JSON.stringify(process.env.API_URL || '/'),
-    }),
-  );
-}
+  // 性能优化
+  performance: {
+    hints: isProduction ? 'warning' : false,
+    maxEntrypointSize: 512000, // 512KB
+    maxAssetSize: 256000, // 256KB
+    assetFilter: function(assetFilename) {
+      return assetFilename.endsWith('.js') || assetFilename.endsWith('.css');
+    },
+  },
+
+  // 并行构建配置
+  parallelism: 4,
+
+  //  experiments配置
+  experiments: {
+    backCompat: false,
+    topLevelAwait: true,
+    futureDefaults: false,
+  },
+};
 
 // 导出webpack配置
 module.exports = webpackConfig;

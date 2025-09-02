@@ -16,7 +16,6 @@
     "show-recommended-node": "echo \"项目推荐的Node版本: $(cat .nvmrc)\"",
     "check-node-version": "npm run show-node-version && npm run show-recommended-node",
     "manual-node-switch-guide": "echo \"请在终端中手动运行以下命令切换Node版本:\nnvm use\""
-    
   },
   "keywords": [
     "pwa",
@@ -53,8 +52,10 @@
     "style-loader": "^3.3.3",
     "terser-webpack-plugin": "^5.3.9",
     "webpack": "^5.88.2",
+    "webpack-bundle-analyzer": "^4.10.2",
     "webpack-cli": "^5.1.4",
     "webpack-dev-server": "^4.15.1",
+    "webpack-manifest-plugin": "^5.0.1",
     "workbox-webpack-plugin": "^7.0.0"
   },
   "browserslist": [
