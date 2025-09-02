@@ -98,6 +98,11 @@ Service Worker 通过 webpack 中的 WorkboxPlugin.InjectManifest 插件自动�
 
 支持所有现代浏览器，包括：
 - Chrome 60+ 
+- Firefox 67+ 
+- Safari 11.1+ 
+- Edge 79+ 
+
+旧版浏览器可能无法完全支持某些PWA特性，如Service Worker和Web App Manifest。
 - Firefox 58+ 
 - Safari 11.1+ 
-- Edge 17+ 
+- Edge 17+
