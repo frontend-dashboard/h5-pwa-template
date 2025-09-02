@@ -1,4 +1,5 @@
 // Service Worker 管理模块
+import { appConfig } from './app-main.js';
 
 /**
  * 注册Service Worker
@@ -48,10 +49,13 @@ function setupUpdateCheck(registration) {
     });
   });
 
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    console.log('Service Worker已更新，刷新页面');
-    window.location.reload();
-  });
+  // 仅在生产环境下自动刷新页面，避免开发环境中的刷新循环
+  if (!appConfig.isDevelopment) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      console.log('Service Worker已更新，刷新页面');
+      window.location.reload();
+    });
+  }
 }
 
 /**
