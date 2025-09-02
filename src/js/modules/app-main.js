@@ -53,6 +53,8 @@ export function initApp() {
       { context: '应用初始化' }
     );
     updateStatus('初始化失败，请刷新页面重试');
+    // 确保在初始化失败时也隐藏加载状态
+    hideLoadingOverlay();
   }
 }
 
@@ -108,15 +110,43 @@ function setupClearCacheButton() {
  */
 function loadInitialData() {
   window.addEventListener('DOMContentLoaded', () => {
+    // 显示加载状态
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    if (loadingOverlay) {
+      loadingOverlay.classList.remove('hidden');
+      loadingOverlay.style.display = 'flex';
+    }
+    
     loadData(
       '/mock-data.json',
-      data => displayData(data),
+      data => {
+        displayData(data);
+        // 数据加载成功后隐藏加载状态
+        hideLoadingOverlay();
+      },
       (error, fallbackData) => {
         displayData(fallbackData);
         // 可以在这里添加错误通知
+        updateStatus('使用离线数据');
+        // 数据加载失败但有备用数据时也隐藏加载状态
+        hideLoadingOverlay();
       },
     );
   });
+}
+
+/**
+ * 隐藏加载状态覆盖层
+ */
+function hideLoadingOverlay() {
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  if (loadingOverlay) {
+    loadingOverlay.classList.add('hidden');
+    // 添加小延迟以确保平滑过渡
+    setTimeout(() => {
+      loadingOverlay.style.display = 'none';
+    }, 300);
+  }
 }
 
 /**
@@ -128,22 +158,15 @@ function setupNetworkStatusMonitoring() {
     console.log(`网络状态变化为: ${status}`);
     
     if (status === 'online') {
-      // 网络恢复时的处理逻辑
       handleNetworkOnline();
     } else {
-      // 网络断开时的处理逻辑
       handleNetworkOffline();
     }
   });
   
-  // 存储监听器ID以便在需要时移除
-  window.networkStatusListenerId = statusListenerId;
-  
-  // 应用卸载时清理监听器
-  window.addEventListener('beforeunload', () => {
-    if (window.networkStatusListenerId) {
-      networkStatusMonitor.removeListener(window.networkStatusListenerId);
-    }
+  // 应用卸载时移除监听器，防止内存泄漏
+  window.addEventListener('unload', () => {
+    networkStatusMonitor.removeListener(statusListenerId);
   });
 }
 
