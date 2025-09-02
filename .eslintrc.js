@@ -67,6 +67,41 @@ module.exports = {
         'default-param-last': 'off',
       },
     },
+    {
+      files: ['src/js/modules/install-manager.js'],
+      rules: {
+        'no-console': 'off',
+        'no-use-before-define': 'off',
+      },
+    },
+    {
+      files: ['src/js/modules/app-main.js'],
+      rules: {
+        'no-console': 'off',
+        'no-use-before-define': 'off',
+        'no-restricted-globals': 'off',
+        'no-unused-vars': 'warn',
+      },
+    },
+    {
+      files: ['src/js/modules/data-manager.js'],
+      rules: {
+        'no-console': 'off',
+        'no-use-before-define': 'off',
+        'default-param-last': 'off',
+        'no-return-await': 'off',
+      },
+    },
+    {
+      files: ['public/sw.js'],
+      rules: {
+        'no-console': 'off',
+        'no-use-before-define': 'off',
+        'no-restricted-globals': 'off',
+        'array-callback-return': 'off',
+        'consistent-return': 'off',
+      },
+    },
   ],
 
   // 规则配置

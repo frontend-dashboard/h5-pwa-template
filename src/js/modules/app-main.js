@@ -1,9 +1,9 @@
 // 应用主模块
 import {
   registerServiceWorker, clearAllCaches, unregisterAllServiceWorkers, updateStatus,
-} from './service-worker.js';
-import { initNetworkStatus, setupPeriodicServerCheck } from './network-status.js';
-import { loadData, displayData } from './data-manager.js';
+} from './service-worker';
+import { initNetworkStatus, setupPeriodicServerCheck } from './network-status';
+import { loadData, displayData } from './data-manager';
 
 /**
  * 应用配置
@@ -65,7 +65,7 @@ function initProductionMode() {
       .then(() => {
         // Service Worker注册成功
       })
-      .catch(error => {
+      .catch(_error => {
         updateStatus('缓存功能不可用');
       });
   });
