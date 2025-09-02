@@ -1,5 +1,7 @@
 // 应用主模块
-import { registerServiceWorker, clearAllCaches, unregisterAllServiceWorkers, updateStatus } from './service-worker.js';
+import {
+  registerServiceWorker, clearAllCaches, unregisterAllServiceWorkers, updateStatus,
+} from './service-worker.js';
 import { initNetworkStatus, setupPeriodicServerCheck } from './network-status.js';
 import { loadData, displayData } from './data-manager.js';
 
@@ -7,7 +9,7 @@ import { loadData, displayData } from './data-manager.js';
  * 应用配置
  */
 const appConfig = {
-  isDevelopment: location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+  isDevelopment: location.hostname === 'localhost' || location.hostname === '127.0.0.1',
 };
 
 /**
@@ -15,19 +17,19 @@ const appConfig = {
  */
 export function initApp() {
   console.log(`应用初始化，环境: ${appConfig.isDevelopment ? '开发' : '生产'}`);
-  
+
   // 初始化网络状态检测
   initNetworkStatus();
-  
+
   if (appConfig.isDevelopment) {
     initDevelopmentMode();
   } else {
     initProductionMode();
   }
-  
+
   // 设置清除缓存按钮
   setupClearCacheButton();
-  
+
   // 加载初始数据
   loadInitialData();
 }
@@ -38,14 +40,14 @@ export function initApp() {
 function initDevelopmentMode() {
   console.log('开发环境：Service Worker 已禁用，避免缓存问题');
   updateStatus('开发环境 - 实时加载最新内容');
-  
+
   // 清除现有的Service Worker和缓存
   Promise.all([
     unregisterAllServiceWorkers(),
-    clearAllCaches()
+    clearAllCaches(),
   ]).then(() => {
     // 设置开发环境的服务器状态检查
-    setupPeriodicServerCheck(5000, (isAvailable) => {
+    setupPeriodicServerCheck(5000, isAvailable => {
       if (!isAvailable) {
         updateStatus('开发服务器已关闭，请重启');
       }
@@ -84,12 +86,13 @@ function setupClearCacheButton() {
  */
 function loadInitialData() {
   window.addEventListener('DOMContentLoaded', () => {
-    loadData('/mock-data.json', 
-      (data) => displayData(data),
+    loadData(
+      '/mock-data.json',
+      data => displayData(data),
       (error, fallbackData) => {
         displayData(fallbackData);
         // 可以在这里添加错误通知
-      }
+      },
     );
   });
 }

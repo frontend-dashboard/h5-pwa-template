@@ -16,16 +16,16 @@ export function loadData(url = '/mock-data.json', onSuccess, onError) {
     })
     .catch(error => {
       console.error('加载数据失败:', error);
-      
+
       // 使用备用数据
       const fallbackData = getFallbackData();
-      
+
       if (onError) {
         onError(error, fallbackData);
       } else if (onSuccess) {
         onSuccess(fallbackData);
       }
-      
+
       return fallbackData;
     });
 }
@@ -39,14 +39,14 @@ async function fetchData(url) {
   const response = await fetch(url, {
     cache: 'no-cache',
     headers: {
-      'Accept': 'application/json'
-    }
+      Accept: 'application/json',
+    },
   });
-  
+
   if (!response.ok) {
     throw new Error(`网络响应错误: ${response.status}`);
   }
-  
+
   return await response.json();
 }
 
@@ -56,11 +56,11 @@ async function fetchData(url) {
  */
 function getFallbackData() {
   return {
-    "app": "PWA + Workbox 示例应用",
-    "version": "v2.1",
-    "status": "使用备用数据",
-    "features": ["离线缓存", "自动更新", "后台同步", "安装到桌面", "网络状态检测"],
-    "lastUpdated": new Date().toISOString()
+    app: 'PWA + Workbox 示例应用',
+    version: 'v2.1',
+    status: '使用备用数据',
+    features: ['离线缓存', '自动更新', '后台同步', '安装到桌面', '网络状态检测'],
+    lastUpdated: new Date().toISOString(),
   };
 }
 
@@ -72,7 +72,7 @@ function getFallbackData() {
 export function displayData(data, containerId = 'appContent') {
   const container = document.getElementById(containerId);
   if (!container) return;
-  
+
   // 格式化数据显示
   const formattedData = JSON.stringify(data, null, 2);
   container.innerHTML = `<pre>${formattedData}</pre>`;

@@ -16,7 +16,7 @@ const webpackConfig = {
   // 入口文件
   entry: {
     app: './src/js/app.js',
-    install: './src/js/install.js'
+    install: './src/js/install.js',
   },
   // 输出配置
   output: {
@@ -93,7 +93,7 @@ const webpackConfig = {
   plugins: [
     // 清理dist目录
     new CleanWebpackPlugin(),
-    
+
     // 生成HTML文件
     new HtmlWebpackPlugin({
       template: './public/index.html',
@@ -106,7 +106,7 @@ const webpackConfig = {
         minifyJS: true,
       } : false,
     }),
-    
+
     // 复制静态文件
     new CopyWebpackPlugin({
       patterns: [
@@ -128,13 +128,13 @@ const webpackConfig = {
         },
       ],
     }),
-    
+
     // 提取CSS到单独文件（仅生产环境）
     ...(isProduction ? [new MiniCssExtractPlugin({
       filename: 'css/[name].[contenthash].css',
       chunkFilename: 'css/[id].[contenthash].css',
     })] : []),
-    
+
     // 暂时禁用WorkboxPlugin，因为它可能导致构建错误
     // new WorkboxPlugin.GenerateSW({
     //   swDest: 'service-worker.js',
@@ -211,7 +211,7 @@ if (isProduction) {
     new webpack.DefinePlugin({
       'process.env.APP_VERSION': JSON.stringify('v2.2'),
       'process.env.API_URL': JSON.stringify(process.env.API_URL || '/'),
-    })
+    }),
   );
 }
 

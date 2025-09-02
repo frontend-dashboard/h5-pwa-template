@@ -28,7 +28,7 @@ export function registerServiceWorker() {
 function setupUpdateCheck(registration) {
   registration.addEventListener('updatefound', () => {
     const newWorker = registration.installing;
-    
+
     newWorker.addEventListener('statechange', () => {
       if (newWorker.state === 'installed') {
         if (navigator.serviceWorker.controller) {
@@ -71,9 +71,7 @@ export function clearAllCaches() {
   }
 
   return caches.keys()
-    .then(cacheKeys => {
-      return Promise.all(cacheKeys.map(key => caches.delete(key)));
-    })
+    .then(cacheKeys => Promise.all(cacheKeys.map(key => caches.delete(key))))
     .then(() => {
       console.log('缓存已清除');
       updateStatus('缓存已清除，刷新页面...');
@@ -93,9 +91,7 @@ export function unregisterAllServiceWorkers() {
   }
 
   return navigator.serviceWorker.getRegistrations()
-    .then(registrations => {
-      return Promise.all(registrations.map(registration => registration.unregister()));
-    })
+    .then(registrations => Promise.all(registrations.map(registration => registration.unregister())))
     .then(() => {
       console.log('已注销所有Service Worker');
     })

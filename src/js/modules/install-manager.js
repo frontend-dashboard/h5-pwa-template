@@ -6,7 +6,7 @@
 const config = {
   installButtonId: 'installButton',
   instructionsId: 'instructions',
-  manualInstructionsId: 'manualInstructions'
+  manualInstructionsId: 'manualInstructions',
 };
 
 /**
@@ -20,7 +20,7 @@ let deferredPrompt = null;
 export function initAppInstallation() {
   // 检查是否已从桌面启动
   checkIfStandalone();
-  
+
   // 设置安装事件监听
   setupInstallEventListeners();
 }
@@ -31,10 +31,10 @@ export function initAppInstallation() {
 function setupInstallEventListeners() {
   // 监听安装提示事件
   window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-  
+
   // 监听应用安装成功事件
   window.addEventListener('appinstalled', handleAppInstalled);
-  
+
   // 为安装按钮添加点击事件
   const installButton = getInstallButton();
   if (installButton) {
@@ -48,22 +48,22 @@ function setupInstallEventListeners() {
 function handleBeforeInstallPrompt(e) {
   // 阻止默认的安装提示显示
   e.preventDefault();
-  
+
   // 保存事件引用以便稍后使用
   deferredPrompt = e;
-  
+
   // 启用安装按钮
   const installButton = getInstallButton();
   const instructions = getInstructionsElement();
-  
+
   if (installButton) {
     installButton.disabled = false;
   }
-  
+
   if (instructions) {
     instructions.style.display = 'none';
   }
-  
+
   console.log('安装提示已保存，等待用户操作');
 }
 
@@ -75,17 +75,17 @@ async function handleInstallButtonClick() {
     console.warn('没有可用的安装提示事件');
     return;
   }
-  
+
   // 显示安装提示
   deferredPrompt.prompt();
-  
+
   // 等待用户选择
   const { outcome } = await deferredPrompt.userChoice;
   console.log(`用户选择: ${outcome}`);
-  
+
   // 重置安装提示引用
   deferredPrompt = null;
-  
+
   // 更新UI状态
   updateUIAfterInstallation(outcome);
 }
@@ -95,7 +95,7 @@ async function handleInstallButtonClick() {
  */
 function handleAppInstalled() {
   console.log('应用已安装到桌面');
-  
+
   // 更新UI状态
   updateUIAfterInstallation('accepted');
 }
@@ -106,17 +106,17 @@ function handleAppInstalled() {
 function updateUIAfterInstallation(outcome) {
   const installButton = getInstallButton();
   const instructions = getInstructionsElement();
-  
+
   if (installButton) {
     installButton.disabled = true;
     installButton.textContent = outcome === 'accepted' ? '已添加到桌面' : '安装已取消';
   }
-  
+
   if (instructions) {
     // 延迟显示指令，让用户看到按钮状态变化
     setTimeout(() => {
       instructions.style.display = 'block';
-      
+
       if (outcome === 'accepted') {
         instructions.innerHTML = '<p>感谢您的安装！</p>';
       } else {
@@ -134,15 +134,15 @@ function checkIfStandalone() {
   // 检查display-mode媒体查询
   if (window.matchMedia('(display-mode: standalone)').matches) {
     console.log('应用从桌面启动');
-    
+
     // 更新UI状态
     const installButton = getInstallButton();
     const instructions = getInstructionsElement();
-    
+
     if (installButton) {
       installButton.style.display = 'none';
     }
-    
+
     if (instructions) {
       instructions.innerHTML = '<p>应用已从桌面启动</p>';
     }
@@ -178,6 +178,6 @@ export async function triggerInstallation() {
     console.warn('没有可用的安装提示事件');
     return Promise.reject(new Error('没有可用的安装提示事件'));
   }
-  
+
   return handleInstallButtonClick();
 }

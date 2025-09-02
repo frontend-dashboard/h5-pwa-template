@@ -26,7 +26,7 @@ const filesWithHashes = [
   { original: '/src/css/style.css', minified: '/src/css/style.min.css' },
   { original: '/src/css/install.css', minified: '/src/css/install.min.css' },
   { original: '/src/js/app.js', minified: '/src/js/app.min.js' },
-  { original: '/src/js/install.js', minified: '/src/js/install.min.js' }
+  { original: '/src/js/install.js', minified: '/src/js/install.min.js' },
 ];
 
 // 替换引用为带有哈希的压缩版本
@@ -34,11 +34,11 @@ filesWithHashes.forEach(file => {
   const filePath = path.join(__dirname, 'dist', file.minified.substring(1)); // 去掉开头的/
   const hash = getFileHash(filePath);
   const hashedFilename = file.minified.replace('.min.', `.min.${hash}.`);
-  
+
   optimizedIndex = optimizedIndex
     .replace(file.original, hashedFilename)
     .replace(file.minified, hashedFilename);
-    
+
   console.log(`已为 ${file.minified} 添加哈希值: ${hashedFilename}`);
 });
 

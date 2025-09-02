@@ -9,7 +9,7 @@ module.exports = {
         // 自动添加浏览器前缀
         autoprefixer: {
           grid: true,
-          flexbox: 'no-2009'
+          flexbox: 'no-2009',
         },
         // 启用的特性
         features: {
@@ -18,9 +18,9 @@ module.exports = {
           'custom-media-queries': true,
           'media-query-ranges': true,
           'hexadecimal-alpha-notation': true,
-          'logical-properties-and-values': true
-        }
-      }
+          'logical-properties-and-values': true,
+        },
+      },
     ],
     // 压缩CSS
     ...(process.env.NODE_ENV === 'production' ? [
@@ -31,9 +31,9 @@ module.exports = {
           },
           normalizeWhitespace: true,
           colormin: true,
-          zindex: false
-        }]
-      })
-    ] : [])
-  ]
+          zindex: false,
+        }],
+      }),
+    ] : []),
+  ],
 };

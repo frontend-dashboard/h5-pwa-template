@@ -10,7 +10,7 @@ const envConfig = {
   isProduction: NODE_ENV === 'production',
   version: APP_VERSION,
   apiUrl: API_URL,
-  nodeEnv: NODE_ENV
+  nodeEnv: NODE_ENV,
 };
 
 // 导出配置

@@ -6,7 +6,7 @@
 export function initNetworkStatus() {
   // 初始检查
   updateNetworkStatus();
-  
+
   // 监听网络状态变化事件
   window.addEventListener('online', updateNetworkStatus);
   window.addEventListener('offline', updateNetworkStatus);
@@ -18,7 +18,7 @@ export function initNetworkStatus() {
 export function updateNetworkStatus() {
   const statusBar = document.getElementById('statusBar');
   if (!statusBar) return;
-  
+
   if (navigator.onLine) {
     statusBar.textContent = '在线 - 可获取最新内容';
     statusBar.className = 'status-bar online';
@@ -54,7 +54,7 @@ export function checkNetworkStatus() {
  */
 export function setupPeriodicNetworkCheck(interval = 5000, callback) {
   let lastStatus = null;
-  
+
   function performCheck() {
     checkNetworkStatus().then(isConnected => {
       // 只有状态变化时才调用回调
@@ -64,10 +64,10 @@ export function setupPeriodicNetworkCheck(interval = 5000, callback) {
       }
     });
   }
-  
+
   // 立即执行一次检查
   performCheck();
-  
+
   // 设置定期检查
   return setInterval(performCheck, interval);
 }

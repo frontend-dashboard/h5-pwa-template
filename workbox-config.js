@@ -10,20 +10,20 @@ module.exports = {
     'src/js/app.js',
     'src/js/install.js',
     'src/icons/icon-192x192.png',
-    'src/icons/icon-512x512.png'
+    'src/icons/icon-512x512.png',
   ],
   swDest: 'dist/sw.js',
   maximumFileSizeToCacheInBytes: 5000000,
   mode: 'production',
   // 转换manifest，移除public/前缀
   manifestTransforms: [
-    (entries) => {
+    entries => {
       const manifest = entries.map(entry => ({
         ...entry,
-        url: entry.url.replace('public/', '')
+        url: entry.url.replace('public/', ''),
       }));
       return { manifest };
-    }
+    },
   ],
   // generateSW模式配置
   skipWaiting: true,
@@ -37,16 +37,16 @@ module.exports = {
         networkTimeoutSeconds: 5,
         expiration: {
           maxEntries: 50,
-          maxAgeSeconds: 60 * 60 * 24
-        }
-      }
+          maxAgeSeconds: 60 * 60 * 24,
+        },
+      },
     },
     {
       urlPattern: /\.(?:css|js)$/,
       handler: 'StaleWhileRevalidate',
       options: {
-        cacheName: 'static-resources'
-      }
+        cacheName: 'static-resources',
+      },
     },
     {
       urlPattern: /\.(?:png|jpg|jpeg|svg|gif)$/,
@@ -55,14 +55,14 @@ module.exports = {
         cacheName: 'images',
         expiration: {
           maxEntries: 50,
-          maxAgeSeconds: 60 * 60 * 24 * 7
-        }
-      }
-    }
+          maxAgeSeconds: 60 * 60 * 24 * 7,
+        },
+      },
+    },
   ],
   offlineGoogleAnalytics: false,
   navigateFallback: 'offline.html',
   navigateFallbackDenylist: [
-    /^\/api\//
-  ]
+    /^\/api\//,
+  ],
 };

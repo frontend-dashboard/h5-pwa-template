@@ -13,9 +13,9 @@ const config = {
     app: {
       name: 'H5-PWA Template (Dev)',
       version: APP_VERSION,
-      description: 'A modern PWA template with Webpack and ES modules'
+      description: 'A modern PWA template with Webpack and ES modules',
     },
-    
+
     // API配置
     api: {
       baseUrl: API_URL,
@@ -24,17 +24,17 @@ const config = {
       retryDelay: 1000,
       headers: {
         'Content-Type': 'application/json',
-        'X-App-Version': APP_VERSION
-      }
+        'X-App-Version': APP_VERSION,
+      },
     },
-    
+
     // 缓存配置
     cache: {
       enabled: false,
       maxAge: 0,
-      prefix: 'pwa-dev-'
+      prefix: 'pwa-dev-',
     },
-    
+
     // 开发服务器配置
     server: {
       port: 0, // 自动选择可用端口
@@ -43,34 +43,34 @@ const config = {
       openBrowser: false,
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      }
+        Pragma: 'no-cache',
+        Expires: '0',
+      },
     },
-    
+
     // 日志配置
     logging: {
       level: 'debug',
       console: true,
-      file: false
+      file: false,
     },
-    
+
     // Service Worker配置
     sw: {
       enabled: false,
-      updateInterval: 0
-    }
+      updateInterval: 0,
+    },
   },
-  
+
   // 生产环境配置
   production: {
     // 应用基本信息
     app: {
       name: 'H5-PWA Template',
       version: APP_VERSION,
-      description: 'A modern PWA template with Webpack and ES modules'
+      description: 'A modern PWA template with Webpack and ES modules',
     },
-    
+
     // API配置
     api: {
       baseUrl: API_URL,
@@ -79,41 +79,41 @@ const config = {
       retryDelay: 1500,
       headers: {
         'Content-Type': 'application/json',
-        'X-App-Version': APP_VERSION
-      }
+        'X-App-Version': APP_VERSION,
+      },
     },
-    
+
     // 缓存配置
     cache: {
       enabled: true,
       maxAge: 60 * 60 * 24, // 24小时
-      prefix: 'pwa-prod-'
+      prefix: 'pwa-prod-',
     },
-    
+
     // 服务器配置
     server: {
       port: 3000,
       host: '0.0.0.0',
       headers: {
         'Cache-Control': 'public, max-age=31536000',
-        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload'
-      }
+        'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+      },
     },
-    
+
     // 日志配置
     logging: {
       level: 'error',
       console: false,
       file: true,
-      file_path: 'logs/app.log'
+      file_path: 'logs/app.log',
     },
-    
+
     // Service Worker配置
     sw: {
       enabled: true,
-      updateInterval: 60 * 60 * 1000 // 1小时
-    }
-  }
+      updateInterval: 60 * 60 * 1000, // 1小时
+    },
+  },
 };
 
 // 导出当前环境的配置
@@ -124,9 +124,11 @@ module.exports = {
   config: currentConfig,
   allConfigs: config,
   env: NODE_ENV,
-  version: APP_VERSION
+  version: APP_VERSION,
 };
 
 // 也导出为ES模块，方便前端代码使用
 export default currentConfig;
-export { currentConfig, config as allConfigs, NODE_ENV as env, APP_VERSION as version };
+export {
+  currentConfig, config as allConfigs, NODE_ENV as env, APP_VERSION as version,
+};
