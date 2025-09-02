@@ -141,23 +141,78 @@ const webpackConfig = {
       swDest: 'sw.js',
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
       dontCacheBustURLsMatching: /\.[0-9a-f]{8}\./, // 防止缓存破坏带有内容哈希的文件
+      // 配置预缓存文件
+      include: [
+        /\.html$/, 
+        /\.css$/, 
+        /\.js$/, 
+        /manifest\.json$/, 
+        /icons\//,
+        /mock-data\.json$/
+      ],
+      // 排除不需要缓存的文件
+      exclude: [
+        /\.map$/, // 源映射文件
+        /sw\.js$/, // 避免缓存service worker自身
+      ]
     }),
   ].filter(Boolean),
 
   // 优化配置
   optimization: {
     minimizer: [
-      new TerserPlugin(),
+      new TerserPlugin({
+        // 启用多线程压缩以提高构建速度
+        parallel: true,
+        // 配置terser压缩选项
+        terserOptions: {
+          format: {
+            comments: false, // 删除所有注释
+          },
+          compress: {
+            drop_console: isProduction, // 生产环境下删除console语句
+            drop_debugger: isProduction, // 生产环境下删除debugger语句
+            dead_code: true, // 移除死代码
+          },
+        },
+      }),
       new CssMinimizerPlugin(),
     ],
     splitChunks: {
+      chunks: 'all',
+      minSize: 20000, // 提取块的最小大小为20KB
+      minRemainingSize: 0,
+      minChunks: 1,
+      maxAsyncRequests: 30,
+      maxInitialRequests: 30,
+      enforceSizeThreshold: 50000,
       cacheGroups: {
         vendor: {
           test: /[\\/]node_modules[\\/]/,
-          name: 'vendors',
-          chunks: 'all',
+          name(module) {
+            // 获取第三方库名称并自定义命名
+            const packageName = module.context.match(/[\\/]node_modules[\\/](.*?)([\\/]|$)/)[1];
+            return `vendor.${packageName.replace('@', '')}`;
+          },
+          priority: -10,
+          reuseExistingChunk: true,
         },
+        common: {
+          minChunks: 2,
+          priority: -20,
+          reuseExistingChunk: true,
+        },
+        styles: {
+          name: 'styles',
+          test: /\.css$/,
+          chunks: 'all',
+          enforce: true,
+        }
       },
+    },
+    // 启用运行时代码分割
+    runtimeChunk: {
+      name: 'runtime',
     },
   },
 

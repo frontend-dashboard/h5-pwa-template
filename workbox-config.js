@@ -1,68 +1,13 @@
+// Workbox配置 - 与webpack.config.js中的InjectManifest模式配合使用
+// 注意：此配置文件主要用于参考，实际的Service Worker配置已移至public/sw.js
 module.exports = {
-  globDirectory: '.',
-  globPatterns: [
-    'public/index.html',
-    'public/offline.html',
-    'public/manifest.json',
-    'public/mock-data.json',
-    'src/css/style.css',
-    'src/css/install.css',
-    'src/js/app.js',
-    'src/js/install.js',
-    'src/icons/icon-192x192.png',
-    'src/icons/icon-512x512.png',
-  ],
+  // 由于使用InjectManifest模式，这里只保留基本配置作为参考
+  swSrc: 'public/sw.js',
   swDest: 'dist/sw.js',
   maximumFileSizeToCacheInBytes: 5000000,
-  mode: 'production',
-  // 转换manifest，移除public/前缀
-  manifestTransforms: [
-    entries => {
-      const manifest = entries.map(entry => ({
-        ...entry,
-        url: entry.url.replace('public/', ''),
-      }));
-      return { manifest };
-    },
-  ],
-  // generateSW模式配置
-  skipWaiting: true,
-  clientsClaim: true,
-  runtimeCaching: [
-    {
-      urlPattern: /\/api\//,
-      handler: 'NetworkFirst',
-      options: {
-        cacheName: 'api-cache',
-        networkTimeoutSeconds: 5,
-        expiration: {
-          maxEntries: 50,
-          maxAgeSeconds: 60 * 60 * 24,
-        },
-      },
-    },
-    {
-      urlPattern: /\.(?:css|js)$/,
-      handler: 'StaleWhileRevalidate',
-      options: {
-        cacheName: 'static-resources',
-      },
-    },
-    {
-      urlPattern: /\.(?:png|jpg|jpeg|svg|gif)$/,
-      handler: 'CacheFirst',
-      options: {
-        cacheName: 'images',
-        expiration: {
-          maxEntries: 50,
-          maxAgeSeconds: 60 * 60 * 24 * 7,
-        },
-      },
-    },
-  ],
-  offlineGoogleAnalytics: false,
-  navigateFallback: 'offline.html',
-  navigateFallbackDenylist: [
-    /^\/api\//,
-  ],
+  // 预缓存配置已移至sw.js和webpack.config.js中
+  // 运行时缓存策略也已在sw.js中定义
+  // 如需调整缓存策略，请修改public/sw.js文件
+  mode: 'production'
+  // 注意：此配置文件主要用于CLI工具参考，实际构建流程使用webpack.config.js中的InjectManifest配置
 };

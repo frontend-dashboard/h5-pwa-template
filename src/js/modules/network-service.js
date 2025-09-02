@@ -5,14 +5,11 @@
 import requestQueue from './request-queue.js';
 import errorHandler, { ErrorType, ErrorSeverity } from './error-handler.js';
 import { requestBackgroundSync } from './service-worker.js';
+// 导入network-status模块的isOnline函数，避免代码重复
+import { isOnline } from './network-status.js';
 
-/**
- * 检查网络连接状态
- * @returns {boolean} 当前网络连接状态
- */
-export function isOnline() {
-  return navigator.onLine;
-}
+// 重新导出isOnline函数，保持向后兼容性
+export { isOnline };
 
 /**
  * 超时获取数据
