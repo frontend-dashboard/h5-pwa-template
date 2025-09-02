@@ -15,6 +15,16 @@ module.exports = {
   swDest: 'dist/sw.js',
   maximumFileSizeToCacheInBytes: 5000000,
   mode: 'production',
+  // 转换manifest，移除public/前缀
+  manifestTransforms: [
+    (entries) => {
+      const manifest = entries.map(entry => ({
+        ...entry,
+        url: entry.url.replace('public/', '')
+      }));
+      return { manifest };
+    }
+  ],
   // generateSW模式配置
   skipWaiting: true,
   clientsClaim: true,

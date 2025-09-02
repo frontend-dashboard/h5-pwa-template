@@ -13,9 +13,7 @@
     <meta name="theme-color" content="#4285f4">
     <link rel="apple-touch-icon" href="/src/icons/icon-192x192.png">
 
-    <!-- 样式表 -->
-    <link rel="stylesheet" href="/src/css/style.css">
-    <link rel="stylesheet" href="/src/css/install.css">
+    <!-- 样式表将由Webpack自动注入 -->
 </head>
 
 <body>
@@ -46,6 +44,11 @@
             添加到桌面
         </button>
         
+        <!-- 清除缓存按钮 -->
+        <button id="clearCacheButton" class="install-button" style="margin-left: 10px;">
+            清除缓存
+        </button>
+        
         <div class="instructions" id="instructions" style="display: block;">
             <p>如果没有看到按钮，请手动添加：</p>
             <p id="manualInstructions">
@@ -59,9 +62,7 @@
         <p>PWA示例应用</p>
     </footer>
 
-    <!-- JavaScript -->
-    <script src="/src/js/app.js" type="module"></script>
-    <script src="/src/js/install.js" defer></script>
+    <!-- JavaScript将由Webpack自动注入 -->
 </body>
 
 </html>

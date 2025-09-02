@@ -40,6 +40,18 @@ Thumbs.db
 *.tmp
 *.temp
 
+# Webpack特定缓存
+webpack-bundle-analyzer-report.html
+*.stats.json
+
+# 自定义开发文件
+dev-server.js
+*dev-server*.log
+
+# 自定义构建文件
+*build*.js
+*build*.log
+
 # 操作系统文件
 .DS_Store
 Thumbs.db
