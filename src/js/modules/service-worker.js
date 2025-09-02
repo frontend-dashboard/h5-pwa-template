@@ -26,6 +26,12 @@ export function registerServiceWorker() {
  * 设置更新检查
  */
 function setupUpdateCheck(registration) {
+  // 添加同步结果处理
+  navigator.serviceWorker.addEventListener('message', event => {
+    if (event.data && event.data.type === 'SYNC_RESULTS') {
+      handleSyncResults(event.data.data);
+    }
+  });
   registration.addEventListener('updatefound', () => {
     const newWorker = registration.installing;
 
@@ -98,6 +104,62 @@ export function unregisterAllServiceWorkers() {
     .catch(error => {
       console.error('注销Service Worker失败:', error);
     });
+}
+
+/**
+ * 请求后台同步
+ */
+export function requestBackgroundSync(tag = 'apiQueue') {
+  if (!('serviceWorker' in navigator && 'SyncManager' in window)) {
+    console.warn('浏览器不支持后台同步功能');
+    return Promise.reject(new Error('浏览器不支持后台同步功能'));
+  }
+
+  return navigator.serviceWorker.ready
+    .then(registration => {
+      return registration.sync.register(tag);
+    })
+    .then(() => {
+      console.log(`后台同步请求已注册: ${tag}`);
+      updateStatus(`后台同步请求已注册，网络恢复时将自动同步`);
+    })
+    .catch(error => {
+      console.error('注册后台同步请求失败:', error);
+      throw error;
+    });
+}
+
+/**
+ * 处理同步结果
+ */
+function handleSyncResults(results) {
+  console.log('收到同步结果:', results);
+  
+  if (results.type === 'dataSync') {
+    if (results.success) {
+      updateStatus(results.message || '数据同步成功');
+    } else {
+      updateStatus('数据同步失败');
+    }
+    return;
+  }
+  
+  // 处理API请求同步结果
+  if (results.successful !== undefined || results.failed !== undefined) {
+    let message = '';
+    
+    if (results.successful > 0 && results.failed === 0) {
+      message = `所有 ${results.successful} 个请求同步成功`;
+    } else if (results.successful > 0 && results.failed > 0) {
+      message = `${results.successful} 个请求同步成功，${results.failed} 个请求同步失败`;
+    } else if (results.failed > 0) {
+      message = `所有 ${results.failed} 个请求同步失败，请稍后重试`;
+    } else {
+      message = '没有需要同步的请求';
+    }
+    
+    updateStatus(message);
+  }
 }
 
 /**

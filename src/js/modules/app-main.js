@@ -2,8 +2,9 @@
 import {
   registerServiceWorker, clearAllCaches, unregisterAllServiceWorkers, updateStatus,
 } from './service-worker';
-import { initNetworkStatus, setupPeriodicServerCheck } from './network-status';
+import { initNetworkStatus, setupPeriodicServerCheck, networkStatusMonitor } from './network-status';
 import { loadData, displayData } from './data-manager';
+import networkService from './network-service';
 
 /**
  * 应用配置
@@ -20,6 +21,9 @@ export function initApp() {
 
   // 初始化网络状态检测
   initNetworkStatus();
+  
+  // 设置高级网络状态监控
+  setupNetworkStatusMonitoring();
 
   if (appConfig.isDevelopment) {
     initDevelopmentMode();
@@ -29,6 +33,9 @@ export function initApp() {
 
   // 设置清除缓存按钮
   setupClearCacheButton();
+  
+  // 设置状态管理UI链接
+  setupStatusUILink();
 
   // 加载初始数据
   loadInitialData();
@@ -95,6 +102,129 @@ function loadInitialData() {
       },
     );
   });
+}
+
+/**
+ * 设置高级网络状态监控
+ */
+function setupNetworkStatusMonitoring() {
+  // 添加网络状态变化监听器
+  const statusListenerId = networkStatusMonitor.addListener(status => {
+    console.log(`网络状态变化为: ${status}`);
+    
+    if (status === 'online') {
+      // 网络恢复时的处理逻辑
+      handleNetworkOnline();
+    } else {
+      // 网络断开时的处理逻辑
+      handleNetworkOffline();
+    }
+  });
+  
+  // 存储监听器ID以便在需要时移除
+  window.networkStatusListenerId = statusListenerId;
+  
+  // 应用卸载时清理监听器
+  window.addEventListener('beforeunload', () => {
+    if (window.networkStatusListenerId) {
+      networkStatusMonitor.removeListener(window.networkStatusListenerId);
+    }
+  });
+}
+
+/**
+ * 处理网络连接恢复
+ */
+function handleNetworkOnline() {
+  updateStatus('网络已连接，正在同步待处理的请求...');
+  
+  // 检查请求队列状态
+  networkService.getQueueStatus()
+    .then(status => {
+      if (status.pending > 0) {
+        updateStatus(`发现 ${status.pending} 个待处理请求，正在尝试同步...`);
+        
+        // 尝试请求后台同步
+        if (!appConfig.isDevelopment && 'serviceWorker' in navigator && 'SyncManager' in window) {
+          navigator.serviceWorker.ready
+            .then(registration => registration.sync.register('apiQueue'))
+            .then(() => {
+              updateStatus(`后台同步已请求，正在处理 ${status.pending} 个待处理请求`);
+            })
+            .catch(error => {
+              console.warn('请求后台同步失败:', error);
+              updateStatus(`网络已连接，但无法自动同步请求`);
+            });
+        }
+      } else {
+        updateStatus('网络已连接，没有待处理的请求');
+      }
+      
+      // 重新加载数据以获取最新内容
+      loadData('/mock-data.json', 
+        data => {
+          // 只在有新数据时更新显示，避免不必要的UI更新
+          if (JSON.stringify(data) !== JSON.stringify(window.currentData)) {
+            window.currentData = data;
+            displayData(data);
+          }
+        },
+        () => {/* 忽略错误，保留现有数据 */}
+      );
+    })
+    .catch(error => {
+      console.error('检查请求队列状态失败:', error);
+      updateStatus('网络已连接，但无法检查请求队列');
+    });
+}
+
+/**
+ * 处理网络连接断开
+ */
+function handleNetworkOffline() {
+  updateStatus('网络连接已断开，应用切换到离线模式');
+  
+  // 可以在这里添加离线模式的特定逻辑
+}
+
+/**
+ * 设置状态管理UI链接
+ */
+function setupStatusUILink() {
+  const statusUILink = document.getElementById('statusUILink');
+  if (statusUILink) {
+    statusUILink.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.open('/status-ui.html', '_blank', 'width=800,height=600');
+    });
+  } else {
+    // 如果没有状态UI链接元素，创建一个
+    createStatusUILink();
+  }
+}
+
+/**
+ * 创建状态管理UI链接
+ */
+function createStatusUILink() {
+  // 查找合适的位置插入状态UI链接
+  const header = document.querySelector('header');
+  if (header) {
+    const statusLink = document.createElement('a');
+    statusLink.href = '/status-ui.html';
+    statusLink.target = '_blank';
+    statusLink.innerText = '状态管理';
+    statusLink.style.marginLeft = '20px';
+    statusLink.style.color = '#3498db';
+    statusLink.style.textDecoration = 'none';
+    
+    statusLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.open('/status-ui.html', '_blank', 'width=800,height=600');
+    });
+    
+    header.appendChild(statusLink);
+  }
 }
 
 /**

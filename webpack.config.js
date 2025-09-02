@@ -7,6 +7,7 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
+const WorkboxPlugin = require('workbox-webpack-plugin');
 
 // 检查是否为生产环境
 const isProduction = process.env.NODE_ENV === 'production';
@@ -111,58 +112,47 @@ const webpackConfig = {
     new CopyWebpackPlugin({
       patterns: [
         {
-          from: './public/manifest.json',
+          from: 'public/manifest.json',
           to: 'manifest.json',
         },
         {
-          from: './public/offline.html',
-          to: 'offline.html',
-        },
-        {
-          from: './public/mock-data.json',
+          from: 'public/mock-data.json',
           to: 'mock-data.json',
         },
         {
-          from: './src/icons',
+          from: 'public/offline.html',
+          to: 'offline.html',
+        },
+        {
+          from: 'src/icons',
           to: 'icons',
         },
       ],
     }),
 
-    // 提取CSS到单独文件（仅生产环境）
-    ...(isProduction ? [new MiniCssExtractPlugin({
+    // 提取CSS
+    isProduction && new MiniCssExtractPlugin({
       filename: 'css/[name].[contenthash].css',
-      chunkFilename: 'css/[id].[contenthash].css',
-    })] : []),
+    }),
 
-    // 暂时禁用WorkboxPlugin，因为它可能导致构建错误
-    // new WorkboxPlugin.GenerateSW({
-    //   swDest: 'service-worker.js',
-    //   clientsClaim: true,
-    //   skipWaiting: true,
-    //   offlineGoogleAnalytics: false
-    // })
-  ],
+    // Workbox插件用于PWA功能 - 使用InjectManifest模式
+    new WorkboxPlugin.InjectManifest({
+      swSrc: './public/sw.js',
+      swDest: 'sw.js',
+      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
+      dontCacheBustURLsMatching: /\.[0-9a-f]{8}\./, // 防止缓存破坏带有内容哈希的文件
+    }),
+  ].filter(Boolean),
+
   // 优化配置
   optimization: {
     minimizer: [
-      // JavaScript压缩
-      new TerserPlugin({
-        parallel: true,
-        terserOptions: {
-          format: {
-            comments: false,
-          },
-        },
-        extractComments: false,
-      }),
-      // CSS压缩
-      ...(isProduction ? [new CssMinimizerPlugin()] : []),
+      new TerserPlugin(),
+      new CssMinimizerPlugin(),
     ],
     splitChunks: {
-      chunks: 'all',
       cacheGroups: {
-        vendors: {
+        vendor: {
           test: /[\\/]node_modules[\\/]/,
           name: 'vendors',
           chunks: 'all',
@@ -170,6 +160,7 @@ const webpackConfig = {
       },
     },
   },
+
   // 开发服务器配置
   devServer: {
     static: {
@@ -195,13 +186,21 @@ const webpackConfig = {
   performance: {
     hints: isProduction ? 'warning' : false,
   },
-  // 缓存配置
+  // 缓存配置 - 提高构建性能
   cache: {
     type: 'filesystem',
     buildDependencies: {
       config: [__filename],
     },
+    // 详细的缓存配置
+    profile: true,
+    store: 'pack',
+    compression: 'gzip',
+    version: 1,
   },
+  
+  // Source Maps配置 - 提高调试体验
+  devtool: isProduction ? 'source-map' : 'eval-cheap-module-source-map',
 };
 
 // 导出环境配置到全局变量

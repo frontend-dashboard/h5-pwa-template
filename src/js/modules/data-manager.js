@@ -1,54 +1,57 @@
 // 数据管理模块
 
+import networkService from './network-service.js';
+
 /**
  * 加载示例数据
  * @param {string} url - 数据URL
  * @param {function(Object)} onSuccess - 成功回调
  * @param {function(Error)} onError - 失败回调
  */
-export function loadData(url = '/mock-data.json', onSuccess, onError) {
-  return fetchData(url)
-    .then(data => {
-      if (onSuccess) {
-        onSuccess(data);
+export async function loadData(url = '/mock-data.json', onSuccess, onError) {
+  try {
+    const options = {
+      headers: {
+        Accept: 'application/json',
+      },
+      retryOptions: {
+        maxRetries: 3,
+        retryDelay: 1000
       }
-      return data;
-    })
-    .catch(error => {
-      console.error('加载数据失败:', error);
-
-      // 使用备用数据
-      const fallbackData = getFallbackData();
-
+    };
+    
+    // 使用network-service的get方法，它会自动处理重试和离线情况
+    const data = await networkService.get(url, options);
+    
+    // 检查是否是排队的请求
+    if (data && data._queued) {
+      console.log('请求已加入队列，网络恢复时将自动同步:', data.message);
       if (onError) {
-        onError(error, fallbackData);
+        onError(new Error('请求已排队'), getFallbackData());
       } else if (onSuccess) {
-        onSuccess(fallbackData);
+        onSuccess(getFallbackData());
       }
+      return getFallbackData();
+    }
+    
+    if (onSuccess) {
+      onSuccess(data);
+    }
+    return data;
+  } catch (error) {
+    console.error('加载数据失败:', error);
 
-      return fallbackData;
-    });
-}
+    // 使用备用数据
+    const fallbackData = getFallbackData();
 
-/**
- * 获取数据
- * @param {string} url - 数据URL
- * @returns {Promise<Object>} 数据Promise
- */
-async function fetchData(url) {
-  const response = await fetch(url, {
-    cache: 'no-cache',
-    headers: {
-      Accept: 'application/json',
-    },
-  });
+    if (onError) {
+      onError(error, fallbackData);
+    } else if (onSuccess) {
+      onSuccess(fallbackData);
+    }
 
-  if (!response.ok) {
-    throw new Error(`网络响应错误: ${response.status}`);
+    return fallbackData;
   }
-
-  return await response.json();
-}
 
 /**
  * 获取备用数据

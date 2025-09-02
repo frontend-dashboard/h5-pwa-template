@@ -11,7 +11,12 @@
     "clean": "rimraf dist",
     "test": "echo \"Error: no test specified\" && exit 1",
     "lint": "eslint src/**/*.js",
-    "lint:fix": "eslint src/**/*.js --fix"
+    "lint:fix": "eslint src/**/*.js --fix",
+    "show-node-version": "node --version",
+    "show-recommended-node": "echo \"项目推荐的Node版本: $(cat .nvmrc)\"",
+    "check-node-version": "npm run show-node-version && npm run show-recommended-node",
+    "manual-node-switch-guide": "echo \"请在终端中手动运行以下命令切换Node版本:\nnvm use\""
+    
   },
   "keywords": [
     "pwa",
