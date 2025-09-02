@@ -9,6 +9,7 @@
   cursor: pointer;
   margin-top: 20px;
   transition: background-color 0.3s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .install-button:hover {
@@ -20,10 +21,42 @@
   cursor: not-allowed;
 }
 
+/* 安装说明区域样式 */
 .instructions {
   margin-top: 30px;
-  padding: 15px;
-  background-color: #f5f5f5;
-  border-radius: 6px;
-  max-width: 300px;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  max-width: 100%;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  border: 1px solid #e9ecef;
+  line-height: 1.6;
+  color: #495057;
+  font-size: 15px;
+}
+
+.instructions h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #212529;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.instructions p {
+  margin-bottom: 10px;
+}
+
+.instructions ul {
+  padding-left: 20px;
+  margin-bottom: 15px;
+}
+
+.instructions li {
+  margin-bottom: 8px;
+}
+
+.instructions strong {
+  color: #212529;
+  font-weight: 600;
 }
