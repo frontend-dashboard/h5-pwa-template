@@ -196,7 +196,7 @@ const webpackConfig = {
     profile: true,
     store: 'pack',
     compression: 'gzip',
-    version: 1,
+    version: '1',
   },
   
   // Source Maps配置 - 提高调试体验

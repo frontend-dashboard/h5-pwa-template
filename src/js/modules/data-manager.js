@@ -1,6 +1,7 @@
 // 数据管理模块
 
 import networkService from './network-service.js';
+import errorHandler, { ErrorType, ErrorSeverity } from './error-handler.js';
 
 /**
  * 加载示例数据
@@ -16,8 +17,11 @@ export async function loadData(url = '/mock-data.json', onSuccess, onError) {
       },
       retryOptions: {
         maxRetries: 3,
-        retryDelay: 1000
-      }
+        retryDelay: 1000,
+        exponentialBackoff: true, // 添加指数退避重试
+        retryableStatusCodes: [408, 429, 500, 502, 503, 504] // 仅重试特定状态码
+      },
+      timeout: 10000 // 设置10秒超时
     };
     
     // 使用network-service的get方法，它会自动处理重试和离线情况
@@ -39,19 +43,26 @@ export async function loadData(url = '/mock-data.json', onSuccess, onError) {
     }
     return data;
   } catch (error) {
-    console.error('加载数据失败:', error);
+    // 使用统一的错误处理模块记录和处理错误
+    const errorInfo = errorHandler.handleError(
+      error,
+      ErrorType.NETWORK,
+      ErrorSeverity.WARNING,
+      { context: '数据加载', url }
+    );
 
     // 使用备用数据
     const fallbackData = getFallbackData();
 
     if (onError) {
-      onError(error, fallbackData);
+      onError(errorInfo, fallbackData);
     } else if (onSuccess) {
       onSuccess(fallbackData);
     }
 
     return fallbackData;
   }
+}
 
 /**
  * 获取备用数据

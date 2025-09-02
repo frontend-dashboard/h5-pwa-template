@@ -5,6 +5,7 @@ import {
 import { initNetworkStatus, setupPeriodicServerCheck, networkStatusMonitor } from './network-status';
 import { loadData, displayData } from './data-manager';
 import networkService from './network-service';
+import errorHandler, { ErrorType, ErrorSeverity } from './error-handler.js';
 
 /**
  * 应用配置
@@ -17,28 +18,42 @@ const appConfig = {
  * 初始化应用
  */
 export function initApp() {
-  console.log(`应用初始化，环境: ${appConfig.isDevelopment ? '开发' : '生产'}`);
+  try {
+    // 初始化错误处理
+    errorHandler.initGlobalErrorHandling();
+    
+    console.log(`应用初始化，环境: ${appConfig.isDevelopment ? '开发' : '生产'}`);
 
-  // 初始化网络状态检测
-  initNetworkStatus();
-  
-  // 设置高级网络状态监控
-  setupNetworkStatusMonitoring();
+    // 初始化网络状态检测
+    initNetworkStatus();
+    
+    // 设置高级网络状态监控
+    setupNetworkStatusMonitoring();
 
-  if (appConfig.isDevelopment) {
-    initDevelopmentMode();
-  } else {
-    initProductionMode();
+    if (appConfig.isDevelopment) {
+      initDevelopmentMode();
+    } else {
+      initProductionMode();
+    }
+
+    // 设置清除缓存按钮
+    setupClearCacheButton();
+    
+    // 设置状态管理UI链接
+    setupStatusUILink();
+
+    // 加载初始数据
+    loadInitialData();
+  } catch (error) {
+    // 使用错误处理模块处理初始化错误
+    errorHandler.handleError(
+      error,
+      ErrorType.CLIENT,
+      ErrorSeverity.CRITICAL,
+      { context: '应用初始化' }
+    );
+    updateStatus('初始化失败，请刷新页面重试');
   }
-
-  // 设置清除缓存按钮
-  setupClearCacheButton();
-  
-  // 设置状态管理UI链接
-  setupStatusUILink();
-
-  // 加载初始数据
-  loadInitialData();
 }
 
 /**

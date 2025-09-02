@@ -3,6 +3,7 @@
  */
 
 import requestQueue from './request-queue.js';
+import errorHandler, { ErrorType, ErrorSeverity } from './error-handler.js';
 import { requestBackgroundSync } from './service-worker.js';
 
 /**
@@ -14,22 +15,32 @@ export function isOnline() {
 }
 
 /**
- * 为Fetch API添加超时处理
- * @param {Promise} fetchPromise - fetch请求的Promise
- * @param {number} timeoutMs - 超时时间（毫秒）
- * @returns {Promise} 带超时的fetch请求
+ * 超时获取数据
+ * @param {string} url - 请求URL
+ * @param {Object} options - fetch选项
+ * @param {number} timeout - 超时时间（毫秒）
+ * @returns {Promise<any>}
  */
-function fetchWithTimeout(fetchPromise, timeoutMs = 30000) {
+export function fetchWithTimeout(url, options = {}, timeout = 10000) {
   return new Promise((resolve, reject) => {
+    const controller = new AbortController();
+    const signal = controller.signal;
     const timeoutId = setTimeout(() => {
-      reject(new Error(`请求超时: ${timeoutMs}ms`));
-    }, timeoutMs);
+      controller.abort();
+      reject(new Error(`请求超时: ${url}`));
+    }, timeout);
 
-    fetchPromise
+    fetch(url, { ...options, signal })
       .then(response => {
         clearTimeout(timeoutId);
-        resolve(response);
+        if (!response.ok) {
+          const error = new Error(`HTTP错误: ${response.status}`);
+          error.statusCode = response.status;
+          throw error;
+        }
+        return response.json();
       })
+      .then(resolve)
       .catch(error => {
         clearTimeout(timeoutId);
         reject(error);
@@ -68,45 +79,80 @@ async function parseJsonResponse(response) {
 }
 
 /**
- * 处理请求重试逻辑
+ * 带重试的请求
  * @param {string} url - 请求URL
  * @param {Object} options - 请求选项
- * @param {number} retryCount - 当前重试次数
- * @param {number} maxRetries - 最大重试次数
- * @param {number} retryDelay - 重试延迟（毫秒）
- * @returns {Promise} 请求结果
+ * @returns {Promise<any>}
  */
-async function retryRequest(url, options = {}, retryCount = 0, maxRetries = 3, retryDelay = 1000) {
-  try {
-    const response = await fetchWithTimeout(fetch(url, options));
-    checkResponseStatus(response);
-    return await parseJsonResponse(response);
-  } catch (error) {
-    // 如果不是网络错误或达到最大重试次数，则抛出错误
-    if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
-      // 网络错误，尝试将请求加入队列
-      console.warn('网络请求失败，尝试将请求加入队列:', error);
-      await enqueueRequest(url, options);
-      return {
-        _queued: true,
-        message: '请求已加入队列，网络恢复时将自动发送'
+export async function retryRequest(url, options = {}) {
+  const { retryOptions = {} } = options;
+  const maxRetries = retryOptions.maxRetries || 3;
+  const retryDelay = retryOptions.retryDelay || 1000;
+  const exponentialBackoff = retryOptions.exponentialBackoff || false;
+  const retryableStatusCodes = retryOptions.retryableStatusCodes || [408, 429, 500, 502, 503, 504];
+  
+  let lastError;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      // 如果是重试，添加重试头
+      const retryOptionsForAttempt = attempt > 0 
+        ? { ...options.headers, 'X-Retry-Attempt': attempt }
+        : options.headers;
+      
+      // 设置当前的请求选项
+      const currentOptions = {
+        ...options,
+        headers: retryOptionsForAttempt
       };
-    }
-
-    // 如果是超时错误，增加重试次数
-    if (error.message.includes('请求超时') && retryCount < maxRetries) {
-      retryCount++;
-      console.warn(`请求超时，${retryDelay}ms后进行第${retryCount}次重试...`);
       
-      // 指数退避策略
-      const nextDelay = retryDelay * Math.pow(2, retryCount - 1);
+      // 检查是否是在离线状态
+      if (!await isOnline()) {
+        if (options.skipQueue !== true) {
+          // 离线状态下，将请求加入队列
+          return enqueueRequest(url, currentOptions);
+        }
+        throw new Error('离线状态，请求被跳过队列');
+      }
       
-      await new Promise(resolve => setTimeout(resolve, nextDelay));
-      return retryRequest(url, options, retryCount, maxRetries, nextDelay);
+      // 执行请求，添加超时处理
+      const response = await fetchWithTimeout(url, currentOptions, options.timeout || 10000);
+      
+      // 请求成功
+      return response;
+    } catch (error) {
+      // 记录错误
+      console.warn(`请求尝试 ${attempt + 1} 失败:`, error);
+      lastError = error;
+      
+      // 判断错误是否可以重试
+      const canRetry = error.name === 'AbortError' || // 超时错误可以重试
+                      (error.statusCode && retryableStatusCodes.includes(error.statusCode)); // 特定状态码可以重试
+      
+      // 如果是最后一次尝试，或者错误不可重试，抛出错误
+      if (attempt === maxRetries || (!canRetry && error.statusCode)) {
+        break;
+      }
+      
+      // 否则，等待后重试
+      // 计算延迟时间，如果启用了指数退避，则延迟时间呈指数增长
+      const currentDelay = exponentialBackoff 
+        ? retryDelay * Math.pow(2, attempt) 
+        : retryDelay;
+      
+      await new Promise(resolve => setTimeout(resolve, currentDelay));
     }
-
-    throw error;
   }
+  
+  // 所有尝试都失败了，使用错误处理模块记录
+  errorHandler.handleError(
+    lastError,
+    ErrorType.NETWORK,
+    ErrorSeverity.ERROR,
+    { context: '网络请求', url, attempts: maxRetries + 1 }
+  );
+  
+  throw lastError;
 }
 
 /**
