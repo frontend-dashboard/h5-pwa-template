@@ -24,12 +24,46 @@ module.exports = {
   overrides: [
     {
       files: ['webpack.config.js', 'workbox-config.js'],
+      env: {
+        node: true,
+      },
       rules: {
         'import/no-unresolved': 'off',
         'import/no-cycle': 'off',
         'import/no-extraneous-dependencies': 'off',
         'import/order': 'off',
         'import/no-self-import': 'off',
+        'max-len': ['error', { code: 120 }],
+      },
+    },
+    {
+      files: ['build-optimize.js'],
+      rules: {
+        'no-console': 'off',
+      },
+    },
+    {
+      files: ['postcss.config.js'],
+      rules: {
+        'import/no-extraneous-dependencies': 'off',
+      },
+    },
+    {
+      files: ['public/sw.js'],
+      env: {
+        serviceworker: true,
+      },
+      rules: {
+        'no-restricted-globals': ['error', 'isNaN'], // 只禁止 isNaN，允许 self
+        'no-undef': 'off', // 允许未定义的变量，因为 workbox 是全局变量
+        'no-unused-vars': ['error', { args: 'none' }], // 允许未使用的参数
+        'array-callback-return': 'off', // 关闭数组回调返回值检查
+        'consistent-return': 'off', // 关闭一致返回值检查
+        'no-use-before-define': 'off', // 允许函数在定义前使用
+        'no-unused-expressions': 'off', // 允许未使用的表达式，因为 __WB_MANIFEST 是 Workbox 需要的
+        'no-underscore-dangle': 'off', // 允许下划线，因为 __WB_MANIFEST 是 Workbox 的特殊变量
+        'no-inner-declarations': 'off', // 允许内部函数声明
+        'no-console': 'off', // 允许 console 语句，因为这是调试信息
       },
     },
     {
@@ -46,6 +80,7 @@ module.exports = {
       rules: {
         'no-console': 'off',
         'no-use-before-define': 'off',
+        'consistent-return': 'off',
         'max-len': ['error', {
           code: 120,
           tabWidth: 2,
@@ -90,16 +125,6 @@ module.exports = {
         'no-use-before-define': 'off',
         'default-param-last': 'off',
         'no-return-await': 'off',
-      },
-    },
-    {
-      files: ['public/sw.js'],
-      rules: {
-        'no-console': 'off',
-        'no-use-before-define': 'off',
-        'no-restricted-globals': 'off',
-        'array-callback-return': 'off',
-        'consistent-return': 'off',
       },
     },
   ],

@@ -1,5 +1,8 @@
 // 应用安装管理模块
 
+// 导入logger模块用于环境感知的日志记录
+import logger from './utils/logger';
+
 /**
  * 安装管理器配置
  */
@@ -64,7 +67,7 @@ function handleBeforeInstallPrompt(e) {
     instructions.style.display = 'none';
   }
 
-  console.log('安装提示已保存，等待用户操作');
+  logger.info('安装提示已保存，等待用户操作');
 }
 
 /**
@@ -72,7 +75,7 @@ function handleBeforeInstallPrompt(e) {
  */
 async function handleInstallButtonClick() {
   if (!deferredPrompt) {
-    console.warn('没有可用的安装提示事件');
+    logger.warn('没有可用的安装提示事件');
     return;
   }
 
@@ -81,7 +84,7 @@ async function handleInstallButtonClick() {
 
   // 等待用户选择
   const { outcome } = await deferredPrompt.userChoice;
-  console.log(`用户选择: ${outcome}`);
+  logger.info(`用户选择: ${outcome}`);
 
   // 重置安装提示引用
   deferredPrompt = null;
@@ -94,7 +97,7 @@ async function handleInstallButtonClick() {
  * 处理应用安装成功事件
  */
 function handleAppInstalled() {
-  console.log('应用已安装到桌面');
+  logger.info('应用已安装到桌面');
 
   // 更新UI状态
   updateUIAfterInstallation('accepted');
@@ -133,7 +136,7 @@ function updateUIAfterInstallation(outcome) {
 function checkIfStandalone() {
   // 检查display-mode媒体查询
   if (window.matchMedia('(display-mode: standalone)').matches) {
-    console.log('应用从桌面启动');
+    logger.info('应用从桌面启动');
 
     // 更新UI状态
     const installButton = getInstallButton();
@@ -175,7 +178,7 @@ export function getDeferredPrompt() {
  */
 export async function triggerInstallation() {
   if (!deferredPrompt) {
-    console.warn('没有可用的安装提示事件');
+    logger.warn('没有可用的安装提示事件');
     return Promise.reject(new Error('没有可用的安装提示事件'));
   }
 

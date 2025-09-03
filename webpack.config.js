@@ -17,9 +17,8 @@ const isDevelopment = !isProduction;
 const version = process.env.APP_VERSION || 'v2.2';
 const apiUrl = process.env.API_URL || '/';
 
-// 构建日期和时间戳
+// 构建日期
 const buildDate = new Date().toISOString().split('T')[0];
-const buildTimestamp = Date.now();
 
 // 创建webpack配置对象
 const webpackConfig = {
@@ -158,7 +157,7 @@ const webpackConfig = {
       swSrc: './public/sw.js',
       swDest: 'sw.js',
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB
-      dontCacheBustURLsMatching: /\.[0-9a-f]{8}\./, // 防止缓存破坏带有内容哈希的文件
+      dontCacheBustURLsMatching: /\.[0-9a-f]{8}\.|manifest\.json/,
       // 配置预缓存文件
       include: [
         /\.html$/,
@@ -166,13 +165,13 @@ const webpackConfig = {
         /\.js$/,
         /manifest\.json$/,
         /icons\//,
-        /mock-data\.json$/
+        /mock-data\.json$/,
       ],
       // 排除不需要缓存的文件
       exclude: [
-        /\.map$/, // 源映射文件
-        /sw\.js$/, // 避免缓存service worker自身
-      ]
+        /\.map$/,
+        /sw\.js$/,
+      ],
     }),
 
     // 环境变量注入
@@ -260,7 +259,7 @@ const webpackConfig = {
           chunks: 'all',
           enforce: true,
           priority: -5,
-        }
+        },
       },
     },
 
@@ -298,10 +297,17 @@ const webpackConfig = {
     },
     allowedHosts: 'all',
   },
-  // 性能提示
+
+  // 性能提示 - 保留一个性能配置，移除重复的
   performance: {
     hints: isProduction ? 'warning' : false,
+    maxEntrypointSize: 512000, // 512KB
+    maxAssetSize: 256000, // 256KB
+    assetFilter(assetFilename) {
+      return assetFilename.endsWith('.js') || assetFilename.endsWith('.css');
+    },
   },
+
   // 缓存配置 - 提高构建性能
   cache: {
     type: 'filesystem',
@@ -315,24 +321,14 @@ const webpackConfig = {
     version: buildDate, // 使用日期作为缓存版本号
     cacheDirectory: path.resolve(__dirname, '.webpack-cache'),
   },
-  
+
   // Source Maps配置 - 提高调试体验
   devtool: isProduction ? 'source-map' : 'eval-cheap-module-source-map',
-
-  // 性能优化
-  performance: {
-    hints: isProduction ? 'warning' : false,
-    maxEntrypointSize: 512000, // 512KB
-    maxAssetSize: 256000, // 256KB
-    assetFilter: function(assetFilename) {
-      return assetFilename.endsWith('.js') || assetFilename.endsWith('.css');
-    },
-  },
 
   // 并行构建配置
   parallelism: 4,
 
-  //  experiments配置
+  // experiments配置
   experiments: {
     backCompat: false,
     topLevelAwait: true,

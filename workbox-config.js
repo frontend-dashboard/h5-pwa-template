@@ -8,6 +8,6 @@ module.exports = {
   // 预缓存配置已移至sw.js和webpack.config.js中
   // 运行时缓存策略也已在sw.js中定义
   // 如需调整缓存策略，请修改public/sw.js文件
-  mode: 'production'
+  mode: 'production',
   // 注意：此配置文件主要用于CLI工具参考，实际构建流程使用webpack.config.js中的InjectManifest配置
 };

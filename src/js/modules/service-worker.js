@@ -1,5 +1,28 @@
 // Service Worker 管理模块
-import envConfig from '../../../env.config.js';
+// 环境配置模块
+import { isDevelopmentEnvironment } from '../../../env.config';
+// 导入logger模块用于环境感知的日志记录
+import logger from './utils/logger';
+
+// 默认环境配置
+const defaultEnvConfig = {
+  isDevelopment: window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1',
+  serviceWorkerEnabled: true,
+  isProduction: process.env.NODE_ENV === 'production',
+};
+
+// 尝试获取环境配置，如果失败则使用默认配置
+let envConfig;
+try {
+  // 优先使用env.config.js中的isDevelopmentEnvironment函数
+  envConfig = {
+    ...defaultEnvConfig,
+    isDevelopment: isDevelopmentEnvironment(),
+  };
+} catch (e) {
+  logger.warn('Failed to load environment configuration, using default config:', e);
+  envConfig = defaultEnvConfig;
+}
 
 /**
  * Service Worker 管理器
@@ -22,21 +45,21 @@ class ServiceWorkerManager {
    */
   async init() {
     if (this.initialized) {
-      console.warn('Service Worker管理器已经初始化');
+      logger.warn('Service Worker管理器已经初始化');
       return;
     }
 
     this.initialized = true;
-    
+
     // 检查是否支持 Service Worker
     if (!('serviceWorker' in navigator)) {
-      console.warn('浏览器不支持Service Worker');
+      logger.warn('浏览器不支持Service Worker');
       return;
     }
 
     // 检查是否应该启用 Service Worker
     if (!envConfig.serviceWorkerEnabled) {
-      console.log('当前环境不启用Service Worker');
+      logger.info('当前环境不启用Service Worker');
       // 在开发环境下注销所有已有的Service Worker
       if (envConfig.isDevelopment) {
         await this.unregisterAllServiceWorkers();
@@ -47,17 +70,17 @@ class ServiceWorkerManager {
     try {
       // 注册 Service Worker
       const registration = await navigator.serviceWorker.register('/sw.js');
-      console.log('Service Worker 注册成功:', registration);
-      
+      logger.info('Service Worker 注册成功:', registration);
+
       // 设置更新检查
       this.setupUpdateCheck(registration);
       // 设置更新按钮
       this.setupUpdateButton();
-      
+
       return registration;
     } catch (error) {
-      console.error('Service Worker注册失败:', error);
-      throw error;
+      logger.error('Service Worker注册失败:', error);
+      return null;
     }
   }
 
@@ -67,18 +90,18 @@ class ServiceWorkerManager {
   setupUpdateCheck(registration) {
     // 添加同步结果处理
     navigator.serviceWorker.addEventListener('message', this.handleMessage.bind(this));
-    
+
     // 监听更新发现
     registration.addEventListener('updatefound', () => {
       const newWorker = registration.installing;
-      
+
       newWorker.addEventListener('statechange', () => {
         if (newWorker.state === 'installed') {
           if (navigator.serviceWorker.controller) {
-            console.log('发现新的应用版本，等待更新');
+            logger.info('发现新的应用版本，等待更新');
             this.showUpdatePrompt();
           } else {
-            console.log('首次安装Service Worker');
+            logger.info('首次安装Service Worker');
             this.updateStatus('应用已缓存，可离线使用');
           }
         }
@@ -104,24 +127,24 @@ class ServiceWorkerManager {
    */
   handleControllerChange() {
     const now = Date.now();
-    
+
     // 检查是否在短时间内重复刷新
     if (now - this.lastReloadTime < this.minReloadInterval) {
-      console.warn('检测到短时间内频繁刷新，阻止无限刷新循环');
+      logger.warn('检测到短时间内频繁刷新，阻止无限刷新循环');
       this.updateStatus('检测到潜在的无限刷新问题，已阻止自动刷新');
       return;
     }
-    
+
     // 检查刷新次数
     if (this.reloadCounter >= this.maxReloads) {
-      console.warn(`已达到最大刷新次数(${this.maxReloads})，阻止无限刷新循环`);
+      logger.warn(`已达到最大刷新次数(${this.maxReloads})，阻止无限刷新循环`);
       this.updateStatus('已达到最大刷新次数，防止无限刷新');
       return;
     }
-    
+
     // 仅在生产环境下自动刷新页面
     if (!envConfig.isDevelopment) {
-      console.log('Service Worker已更新，准备刷新页面');
+      logger.info('Service Worker已更新，准备刷新页面');
       // 增加刷新计数器
       this.reloadCounter++;
       // 更新上次刷新时间
@@ -130,6 +153,10 @@ class ServiceWorkerManager {
       setTimeout(() => {
         window.location.reload();
       }, 1000);
+    } else {
+      // 开发环境下不自动刷新，但可以显示通知
+      this.showUpdatePrompt();
+      this.updateStatus('检测到应用更新，请手动刷新页面');
     }
   }
 
@@ -151,9 +178,9 @@ class ServiceWorkerManager {
     if (updateButton) {
       updateButton.addEventListener('click', () => {
         if (navigator.serviceWorker.controller) {
-          console.log('触发应用更新');
+          logger.info('触发应用更新');
           navigator.serviceWorker.controller.postMessage({ type: 'SKIP_WAITING' });
-          
+
           const updatePrompt = document.getElementById('updatePrompt');
           if (updatePrompt) {
             updatePrompt.innerHTML = '<p>更新中...</p>';
@@ -168,20 +195,20 @@ class ServiceWorkerManager {
    */
   async clearAllCaches() {
     if (!('caches' in window)) {
-      console.warn('浏览器不支持Cache API');
+      logger.warn('浏览器不支持Cache API');
       return;
     }
 
     try {
       const cacheKeys = await caches.keys();
       await Promise.all(cacheKeys.map(key => caches.delete(key)));
-      console.log('缓存已清除');
+      logger.info('缓存已清除');
       this.updateStatus('缓存已清除，刷新页面...');
-      
+
       // 使用setTimeout避免立即刷新导致的问题
       setTimeout(() => window.location.reload(), 1000);
     } catch (error) {
-      console.error('清除缓存失败:', error);
+      logger.error('清除缓存失败:', error);
     }
   }
 
@@ -196,9 +223,9 @@ class ServiceWorkerManager {
     try {
       const registrations = await navigator.serviceWorker.getRegistrations();
       await Promise.all(registrations.map(registration => registration.unregister()));
-      console.log('已注销所有Service Worker');
+      logger.info('已注销所有Service Worker');
     } catch (error) {
-      console.error('注销Service Worker失败:', error);
+      logger.error('注销Service Worker失败:', error);
     }
   }
 
@@ -207,17 +234,18 @@ class ServiceWorkerManager {
    */
   async requestBackgroundSync(tag = 'apiQueue') {
     if (!('serviceWorker' in navigator && 'SyncManager' in window)) {
-      console.warn('浏览器不支持后台同步功能');
+      logger.warn('浏览器不支持后台同步功能');
       return Promise.reject(new Error('浏览器不支持后台同步功能'));
     }
 
     try {
       const registration = await navigator.serviceWorker.ready;
       await registration.sync.register(tag);
-      console.log(`后台同步请求已注册: ${tag}`);
-      this.updateStatus(`后台同步请求已注册，网络恢复时将自动同步`);
+      logger.info(`后台同步请求已注册: ${tag}`);
+      this.updateStatus('后台同步请求已注册，网络恢复时将自动同步');
+      return true;
     } catch (error) {
-      console.error('注册后台同步请求失败:', error);
+      logger.error('注册后台同步请求失败:', error);
       throw error;
     }
   }
@@ -226,8 +254,8 @@ class ServiceWorkerManager {
    * 处理同步结果
    */
   handleSyncResults(results) {
-    console.log('收到同步结果:', results);
-    
+    logger.info('收到同步结果:', results);
+
     if (results.type === 'dataSync') {
       if (results.success) {
         this.updateStatus(results.message || '数据同步成功');
@@ -236,11 +264,11 @@ class ServiceWorkerManager {
       }
       return;
     }
-    
+
     // 处理API请求同步结果
     if (results.successful !== undefined || results.failed !== undefined) {
       let message = '';
-      
+
       if (results.successful > 0 && results.failed === 0) {
         message = `所有 ${results.successful} 个请求同步成功`;
       } else if (results.successful > 0 && results.failed > 0) {
@@ -250,7 +278,7 @@ class ServiceWorkerManager {
       } else {
         message = '没有需要同步的请求';
       }
-      
+
       this.updateStatus(message);
     }
   }
@@ -263,10 +291,10 @@ class ServiceWorkerManager {
     if (statusBar) {
       statusBar.textContent = message;
     }
-    
+
     // 如果没有状态栏，在控制台显示
     if (!statusBar && message) {
-      console.log(`[PWA Status]: ${message}`);
+      logger.info(`[PWA Status]: ${message}`);
     }
   }
 
@@ -275,7 +303,7 @@ class ServiceWorkerManager {
    */
   async sendMessage(message) {
     if (!('serviceWorker' in navigator && navigator.serviceWorker.controller)) {
-      console.warn('没有活跃的Service Worker');
+      logger.warn('没有活跃的Service Worker');
       return Promise.reject(new Error('没有活跃的Service Worker'));
     }
 
@@ -310,16 +338,16 @@ class ServiceWorkerManager {
         this.showUpdatePrompt();
         return true;
       }
-      
+
       // 强制检查更新
       if (registration.update) {
         await registration.update();
-        console.log('已检查更新');
+        logger.info('已检查更新');
       }
-      
+
       return false;
     } catch (error) {
-      console.error('检查更新失败:', error);
+      logger.error('检查更新失败:', error);
       return false;
     }
   }
@@ -334,7 +362,7 @@ export default swManager;
 export const registerServiceWorker = () => swManager.init();
 export const clearAllCaches = () => swManager.clearAllCaches();
 export const unregisterAllServiceWorkers = () => swManager.unregisterAllServiceWorkers();
-export const requestBackgroundSync = (tag) => swManager.requestBackgroundSync(tag);
-export const updateStatus = (message) => swManager.updateStatus(message);
+export const requestBackgroundSync = tag => swManager.requestBackgroundSync(tag);
+export const updateStatus = message => swManager.updateStatus(message);
 export const checkForUpdates = () => swManager.checkForUpdates();
-export const sendMessageToSW = (message) => swManager.sendMessage(message);
+export const sendMessageToSW = message => swManager.sendMessage(message);
